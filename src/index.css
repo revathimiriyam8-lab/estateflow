@@ -74,3 +74,79 @@
   --core-green-50: #edf5ef;
   --core-green-500: #3d6b4d;
   --core-green-700: #294c36;
+  --core-green-400: #639675;
+
+  --core-amber-50: #faf2e6;
+  --core-amber-500: #9c6a2b;
+  --core-amber-700: #734c1c;
+  --core-amber-400: #c8944f;
+
+  --core-red-50: #faeeec;
+  --core-red-500: #9f3e34;
+  --core-red-700: #7b2d25;
+  --core-red-400: #cf6f65;
+
+  /* Spacing Scale (B2) */
+  --spacing-0: 0px;
+  --spacing-25: 2px;
+  --spacing-50: 4px;
+  --spacing-75: 8px;
+  --spacing-100: 12px;
+  --spacing-200: 16px;
+  --spacing-300: 24px;
+  --spacing-400: 32px;
+  --spacing-500: 40px;
+  --spacing-600: 48px;
+  --spacing-700: 64px;
+  --spacing-800: 80px;
+  --spacing-900: 96px;
+
+  /* Radius Scale (B3) */
+  --radius-0: 0px;
+  --radius-2: 2px;
+  --radius-4: 4px;
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-24: 24px;
+  --radius-full: 9999px;
+
+  /* Motion Curve (B7) */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ============================================================
+     Layer 2: Color System (Light Mode)
+     ============================================================ */
+  --surface-canvas: var(--core-sand-00);
+  --surface-primary: var(--core-gray-00);
+  --surface-primary-subtle: var(--core-sand-50);
+  --surface-secondary: var(--core-sand-100);
+  --surface-secondary-hover: var(--core-sand-200);
+  --surface-nav: rgba(250, 248, 244, 0.84);
+  --surface-inverted: var(--core-gray-900);
+
+  --border-primary: var(--core-gray-150);
+  --border-secondary: var(--core-sand-200);
+  --border-strong: var(--core-gray-300);
+  --border-focus: var(--core-olive-500);
+
+  --text-primary: var(--core-gray-900);
+  --text-secondary: var(--core-gray-600);
+  --text-tertiary: var(--core-gray-500);
+  --text-inverted: var(--core-sand-00);
+  --text-accent: var(--core-copper-700);
+  --text-olive: var(--core-olive-500);
+  --text-success: var(--core-green-700);
+  --text-warning: var(--core-amber-700);
+  --text-error: var(--core-red-700);
+
+  --action-primary: var(--core-olive-500);
+  --action-primary-hover: var(--core-olive-600);
+  --action-primary-active: var(--core-olive-700);
+  --action-primary-text: var(--core-sand-00);
+
+  --action-secondary: var(--core-sand-100);
+  --action-secondary-hover: var(--core-sand-200);
+  --action-secondary-text: var(--core-gray-900);
+
