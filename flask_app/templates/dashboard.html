@@ -16,3 +16,20 @@
   <div class="ef-card p-4">
     <h2 class="h5 fw-semibold mb-3">Properties</h2>
     <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Code</th><th>Property</th><th>Category</th><th>City</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for p in properties %}
+            <tr>
+              <td>{{ p.code }}</td>
+              <td class="fw-medium">{{ p.name }}</td>
+              <td>{{ p.category }}</td>
+              <td>{{ p.city }}, {{ p.region }}</td>
+              <td>{{ p.status }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}
