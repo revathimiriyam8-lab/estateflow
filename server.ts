@@ -476,3 +476,163 @@ app.get('/api/search', requireAuth, (req: Request, res: Response) => {
   }
 
   res.json({ results: results.slice(0, 20) });
+});
+
+// ============================================================
+// Properties CRUD
+// ============================================================
+
+app.get('/api/properties', requireAuth, (_req, res) => {
+  res.json(readProperties());
+});
+
+app.post('/api/properties', requireAuth, (req, res) => {
+  const name = cleanString(req.body?.name, 100);
+  const address = cleanString(req.body?.address, 140);
+  const city = cleanString(req.body?.city, 80);
+  const imageUrl = cleanString(req.body?.imageUrl, 300);
+
+  if (!name || !address || !city) {
+    res.status(400).json({ error: 'Property name, street address, and city are required.' });
+    return;
+  }
+  if (!isValidImageUrl(imageUrl)) {
+    res.status(400).json({ error: 'Image URL must use https, http, or a local EstateFlow upload path.' });
+    return;
+  }
+
+  const now = new Date().toISOString();
+  const list = readProperties();
+  const item: Property = {
+    id: generateId('prop'),
+    name,
+    code: cleanString(req.body?.code, 20) || `PR ${String(list.length + 1).padStart(2, '0')}`,
+    category: ['Residential', 'Commercial', 'Mixed Use'].includes(req.body?.category)
+      ? req.body.category
+      : 'Residential',
+    status: ['Active', 'Under Renovation', 'Listed', 'Archived'].includes(req.body?.status)
+      ? req.body.status
+      : 'Active',
+    address,
+    city,
+    region: cleanString(req.body?.region, 20) || 'OR',
+    postalCode: cleanString(req.body?.postalCode, 20),
+    yearBuilt: Math.max(1850, Math.min(2035, Math.round(asNumber(req.body?.yearBuilt, 2020)))),
+    floors: Math.max(1, Math.min(120, Math.round(asNumber(req.body?.floors, 2)))),
+    totalSqFt: Math.max(100, Math.round(asNumber(req.body?.totalSqFt, 4500))),
+    imageUrl: imageUrl || '/src/assets/images/property_meridian_lofts_1798433306293.jpg',
+    managerName: cleanString(req.body?.managerName, 80) || 'Hannah Gallagher',
+    description: cleanString(req.body?.description, 600),
+    createdAt: now,
+    updatedAt: now,
+  };
+  list.push(item);
+  writeJson('properties', list);
+  res.status(201).json(item);
+});
+
+app.put('/api/properties/:id', requireAuth, (req, res) => {
+  const list = readProperties();
+  const idx = list.findIndex((p) => p.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Property not found.' });
+    return;
+  }
+  const imageUrl = req.body?.imageUrl !== undefined ? cleanString(req.body.imageUrl, 300) : list[idx].imageUrl;
+  if (!isValidImageUrl(imageUrl)) {
+    res.status(400).json({ error: 'Invalid property image URL.' });
+    return;
+  }
+  list[idx] = {
+    ...list[idx],
+    name: cleanString(req.body?.name, 100) || list[idx].name,
+    code: cleanString(req.body?.code, 20) || list[idx].code,
+    category: ['Residential', 'Commercial', 'Mixed Use'].includes(req.body?.category)
+      ? req.body.category
+      : list[idx].category,
+    status: ['Active', 'Under Renovation', 'Listed', 'Archived'].includes(req.body?.status)
+      ? req.body.status
+      : list[idx].status,
+    address: cleanString(req.body?.address, 140) || list[idx].address,
+    city: cleanString(req.body?.city, 80) || list[idx].city,
+    region: cleanString(req.body?.region, 20) || list[idx].region,
+    postalCode: req.body?.postalCode !== undefined ? cleanString(req.body.postalCode, 20) : list[idx].postalCode,
+    yearBuilt: req.body?.yearBuilt !== undefined ? Math.max(1850, Math.min(2035, Math.round(asNumber(req.body.yearBuilt, list[idx].yearBuilt)))) : list[idx].yearBuilt,
+    floors: req.body?.floors !== undefined ? Math.max(1, Math.min(120, Math.round(asNumber(req.body.floors, list[idx].floors)))) : list[idx].floors,
+    totalSqFt: req.body?.totalSqFt !== undefined ? Math.max(100, Math.round(asNumber(req.body.totalSqFt, list[idx].totalSqFt))) : list[idx].totalSqFt,
+    imageUrl,
+    managerName: req.body?.managerName !== undefined ? cleanString(req.body.managerName, 80) : list[idx].managerName,
+    description: req.body?.description !== undefined ? cleanString(req.body.description, 600) : list[idx].description,
+    updatedAt: new Date().toISOString(),
+  };
+  writeJson('properties', list);
+  res.json(list[idx]);
+});
+
+app.delete('/api/properties/:id', requireAuth, (req, res) => {
+  const units = readUnits();
+  if (units.some((u) => u.propertyId === req.params.id)) {
+    res.status(409).json({ error: 'Remove or reassign units belonging to this property before deleting it.' });
+    return;
+  }
+  const list = readProperties();
+  const next = list.filter((p) => p.id !== req.params.id);
+  if (next.length === list.length) {
+    res.status(404).json({ error: 'Property not found.' });
+    return;
+  }
+  writeJson('properties', next);
+  res.json({ deleted: req.params.id });
+});
+
+// ============================================================
+// Units CRUD
+// ============================================================
+
+app.get('/api/units', requireAuth, (_req, res) => {
+  res.json(readUnits());
+});
+
+app.post('/api/units', requireAuth, (req, res) => {
+  const propertyId = cleanString(req.body?.propertyId, 60);
+  const unitNumber = cleanString(req.body?.unitNumber, 24);
+  if (!readProperties().some((p) => p.id === propertyId)) {
+    res.status(400).json({ error: 'Select an existing property for this unit.' });
+    return;
+  }
+  if (!unitNumber) {
+    res.status(400).json({ error: 'Enter a unit number.' });
+    return;
+  }
+  const list = readUnits();
+  if (list.some((u) => u.propertyId === propertyId && u.unitNumber.toLowerCase() === unitNumber.toLowerCase())) {
+    res.status(409).json({ error: `Unit ${unitNumber} already exists on that property.` });
+    return;
+  }
+  const now = new Date().toISOString();
+  const item: Unit = {
+    id: generateId('unit'),
+    propertyId,
+    building: cleanString(req.body?.building, 60) || 'Main Building',
+    floor: Math.max(0, Math.round(asNumber(req.body?.floor, 1))),
+    unitNumber,
+    layout: cleanString(req.body?.layout, 60) || '1 Bed Apartment',
+    bedrooms: Math.max(0, asNumber(req.body?.bedrooms, 1)),
+    bathrooms: Math.max(0.5, asNumber(req.body?.bathrooms, 1)),
+    sizeSqFt: Math.max(100, Math.round(asNumber(req.body?.sizeSqFt, 750))),
+    monthlyRent: Math.max(0, asNumber(req.body?.monthlyRent, 1800)),
+    depositAmount: Math.max(0, asNumber(req.body?.depositAmount, 1800)),
+    status: ['Occupied', 'Vacant', 'Reserved', 'Maintenance'].includes(req.body?.status)
+      ? req.body.status
+      : 'Vacant',
+    notes: cleanString(req.body?.notes, 500),
+    createdAt: now,
+    updatedAt: now,
+  };
+  list.push(item);
+  writeJson('units', list);
+  res.status(201).json(item);
+});
+
+app.put('/api/units/:id', requireAuth, (req, res) => {
+  const list = readUnits();
