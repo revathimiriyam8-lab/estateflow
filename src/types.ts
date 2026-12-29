@@ -162,3 +162,85 @@ export interface RentRecord {
 }
 
 export interface MaintenanceHistoryItem {
+  id: string;
+  timestamp: string;
+  author: string;
+  fromStatus: MaintenanceStatus | 'Created';
+  toStatus: MaintenanceStatus;
+  note: string;
+}
+
+export interface MaintenanceRequest {
+  id: string;
+  ticketCode: string;
+  propertyId: string;
+  unitId?: string;
+  vendorId?: string;
+  title: string;
+  description: string;
+  category:
+    | 'Plumbing'
+    | 'Electrical'
+    | 'HVAC'
+    | 'Appliance'
+    | 'Structural'
+    | 'Grounds'
+    | 'Safety';
+  priority: MaintenancePriority;
+  status: MaintenanceStatus;
+  reportedBy: string;
+  estimatedCost: number;
+  actualCost: number;
+  scheduledDate: string;
+  resolvedDate?: string;
+  history: MaintenanceHistoryItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Inspection {
+  id: string;
+  inspectionCode: string;
+  propertyId: string;
+  unitId?: string;
+  type: InspectionType;
+  inspectorName: string;
+  scheduledDate: string;
+  completedDate?: string;
+  status: InspectionStatus;
+  overallCondition: 'Excellent' | 'Good' | 'Fair' | 'Needs Attention';
+  findings: string;
+  followUpAction: string;
+  followUpDueDate?: string;
+  imageUrls: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Expense {
+  id: string;
+  propertyId: string;
+  maintenanceRequestId?: string;
+  vendorId?: string;
+  category: ExpenseCategory;
+  title: string;
+  description: string;
+  amount: number;
+  expenseDate: string;
+  paymentReference: string;
+  recurring: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Vendor {
+  id: string;
+  companyName: string;
+  contactName: string;
+  specialty:
+    | 'Plumbing'
+    | 'Electrical'
+    | 'HVAC'
+    | 'Landscaping'
+    | 'General Contracting'
+    | 'Roofing'
