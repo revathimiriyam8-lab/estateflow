@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="d-flex justify-content-between align-items-end mb-4">
+    <div>
+      <h1 class="h3 fw-semibold mb-1">Portfolio dashboard</h1>
+      <p class="small text-muted mb-0">Simulated rent ledger demonstration backed by local JSON files.</p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('portfolio.export_properties') }}">Export properties CSV</a>
+  </div>
+  <div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="ef-card p-3"><div class="small text-muted">Properties</div><div class="h4 fw-semibold mb-0">{{ properties|length }}</div></div></div>
+    <div class="col-md-3"><div class="ef-card p-3"><div class="small text-muted">Occupied units</div><div class="h4 fw-semibold mb-0">{{ occupied_count }}</div></div></div>
+    <div class="col-md-3"><div class="ef-card p-3"><div class="small text-muted">Vacant units</div><div class="h4 fw-semibold mb-0">{{ vacant_count }}</div></div></div>
+    <div class="col-md-3"><div class="ef-card p-3"><div class="small text-muted">Open maintenance</div><div class="h4 fw-semibold mb-0">{{ open_maintenance }}</div></div></div>
+  </div>
+  <div class="ef-card p-4">
+    <h2 class="h5 fw-semibold mb-3">Properties</h2>
+    <div class="table-responsive">
