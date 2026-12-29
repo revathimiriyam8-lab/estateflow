@@ -1,0 +1,18 @@
+:root {
+  --ef-olive: #465344;
+  --ef-olive-hover: #394437;
+  --ef-sand: #ede5d8;
+  --ef-canvas: #faf8f4;
+  --ef-surface: #fdfcfa;
+  --ef-copper: #b67b55;
+  --ef-charcoal: #282b28;
+  --ef-border: #e5e1d9;
+}
+
+body {
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--ef-canvas);
+  color: var(--ef-charcoal);
+}
+
+.btn-ef-primary {
