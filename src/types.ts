@@ -80,3 +80,85 @@ export interface Property {
 
 export interface Unit {
   id: string;
+  propertyId: string;
+  building: string;
+  floor: number;
+  unitNumber: string;
+  layout: string;
+  bedrooms: number;
+  bathrooms: number;
+  sizeSqFt: number;
+  monthlyRent: number;
+  depositAmount: number;
+  status: UnitStatus;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Tenant {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  emergencyContact: string;
+  emergencyPhone: string;
+  occupation: string;
+  moveInPreference: string;
+  status: 'Active' | 'Prospective' | 'Former';
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Lease {
+  id: string;
+  propertyId: string;
+  unitId: string;
+  tenantId: string;
+  leaseCode: string;
+  startDate: string;
+  endDate: string;
+  monthlyRent: number;
+  securityDeposit: number;
+  paymentDay: number;
+  terms: string;
+  status: LeaseStatus;
+  documentId?: string;
+  renewalCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RentPaymentEntry {
+  id: string;
+  amount: number;
+  paidDate: string;
+  method:
+    | 'Simulated Bank Transfer'
+    | 'Simulated Check Entry'
+    | 'Simulated Cash Log'
+    | 'Simulated Card Log';
+  reference: string;
+  note: string;
+}
+
+export interface RentRecord {
+  id: string;
+  leaseId: string;
+  propertyId: string;
+  unitId: string;
+  tenantId: string;
+  periodLabel: string;
+  dueDate: string;
+  amountDue: number;
+  amountPaid: number;
+  status: RentStatus;
+  isSimulated: true;
+  payments: RentPaymentEntry[];
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MaintenanceHistoryItem {
