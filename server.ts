@@ -954,3 +954,162 @@ app.post('/api/rent', requireAuth, (req, res) => {
   if (!lease) {
     res.status(400).json({ error: 'Select an existing lease to add a rent schedule entry.' });
     return;
+  }
+  const dueDate = cleanString(req.body?.dueDate, 20);
+  const amountDue = Math.max(1, asNumber(req.body?.amountDue, lease.monthlyRent));
+  const periodLabel = cleanString(req.body?.periodLabel, 40) || dueDate.slice(0, 7);
+  const now = new Date().toISOString();
+
+  const item: RentRecord = {
+    id: generateId('rent'),
+    leaseId: lease.id,
+    propertyId: lease.propertyId,
+    unitId: lease.unitId,
+    tenantId: lease.tenantId,
+    periodLabel,
+    dueDate: dueDate || now.slice(0, 10),
+    amountDue,
+    amountPaid: 0,
+    status: dueDate && dueDate < now.slice(0, 10) ? 'Overdue' : 'Scheduled',
+    isSimulated: true,
+    payments: [],
+    notes: cleanString(req.body?.notes, 400),
+    createdAt: now,
+    updatedAt: now,
+  };
+  const list = readRentRecords();
+  list.push(item);
+  writeJson('rentRecords', list);
+  res.status(201).json(item);
+});
+
+app.post('/api/rent/:id/record-payment', requireAuth, (req, res) => {
+  const list = readRentRecords();
+  const idx = list.findIndex((r) => r.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Rent record not found.' });
+    return;
+  }
+  const amount = asNumber(req.body?.amount, 0);
+  if (amount <= 0) {
+    res.status(400).json({ error: 'Enter a simulated payment amount greater than zero.' });
+    return;
+  }
+  const methodInput = cleanString(req.body?.method, 50);
+  const method = (
+    [
+      'Simulated Bank Transfer',
+      'Simulated Check Entry',
+      'Simulated Cash Log',
+      'Simulated Card Log',
+    ].includes(methodInput)
+      ? methodInput
+      : 'Simulated Bank Transfer'
+  ) as RentRecord['payments'][number]['method'];
+
+  const paidDate = cleanString(req.body?.paidDate, 20) || new Date().toISOString().slice(0, 10);
+  const entry = {
+    id: generateId('pay'),
+    amount,
+    paidDate,
+    method,
+    reference: cleanString(req.body?.reference, 40) || `SIM ${Date.now().toString().slice(-5)}`,
+    note: cleanString(req.body?.note, 200) || 'Simulated demonstration entry',
+  };
+
+  const payments = [...list[idx].payments, entry];
+  const amountPaid = Math.round(payments.reduce((sum, p) => sum + p.amount, 0) * 100) / 100;
+  const status: RentRecord['status'] =
+    amountPaid >= list[idx].amountDue
+      ? 'Paid'
+      : amountPaid > 0
+      ? 'Partial'
+      : list[idx].dueDate < new Date().toISOString().slice(0, 10)
+      ? 'Overdue'
+      : 'Scheduled';
+
+  list[idx] = {
+    ...list[idx],
+    payments,
+    amountPaid,
+    status,
+    isSimulated: true,
+    updatedAt: new Date().toISOString(),
+  };
+  writeJson('rentRecords', list);
+  res.json(list[idx]);
+});
+
+app.delete('/api/rent/:id', requireAuth, (req, res) => {
+  const list = readRentRecords();
+  const next = list.filter((r) => r.id !== req.params.id);
+  if (next.length === list.length) {
+    res.status(404).json({ error: 'Rent record not found.' });
+    return;
+  }
+  writeJson('rentRecords', next);
+  res.json({ deleted: req.params.id });
+});
+
+// ============================================================
+// Maintenance Center & Status Transitions
+// ============================================================
+
+app.get('/api/maintenance', requireAuth, (_req, res) => {
+  res.json(readMaintenance());
+});
+
+app.post('/api/maintenance', requireAuth, (req: AuthenticatedRequest, res) => {
+  const propertyId = cleanString(req.body?.propertyId, 60);
+  const title = cleanString(req.body?.title, 120);
+  if (!readProperties().some((p) => p.id === propertyId)) {
+    res.status(400).json({ error: 'Select an existing property.' });
+    return;
+  }
+  if (!title) {
+    res.status(400).json({ error: 'Enter a short summary title for the request.' });
+    return;
+  }
+  const now = new Date().toISOString();
+  const list = readMaintenance();
+  const item: MaintenanceRequest = {
+    id: generateId('mnt'),
+    ticketCode: `MNT ${2046 + list.length}`,
+    propertyId,
+    unitId: cleanString(req.body?.unitId, 60) || undefined,
+    vendorId: cleanString(req.body?.vendorId, 60) || undefined,
+    title,
+    description: cleanString(req.body?.description, 800),
+    category: ['Plumbing', 'Electrical', 'HVAC', 'Appliance', 'Structural', 'Grounds', 'Safety'].includes(req.body?.category)
+      ? req.body.category
+      : 'Plumbing',
+    priority: ['Low', 'Medium', 'High', 'Urgent'].includes(req.body?.priority) ? req.body.priority : 'Medium',
+    status: 'Open',
+    reportedBy: cleanString(req.body?.reportedBy, 80) || req.user?.name || 'Operations Team',
+    estimatedCost: Math.max(0, asNumber(req.body?.estimatedCost, 0)),
+    actualCost: Math.max(0, asNumber(req.body?.actualCost, 0)),
+    scheduledDate: cleanString(req.body?.scheduledDate, 20) || now.slice(0, 10),
+    history: [
+      {
+        id: generateId('mh'),
+        timestamp: now,
+        author: req.user?.name || 'Property Manager',
+        fromStatus: 'Created',
+        toStatus: 'Open',
+        note: 'Request logged in EstateFlow maintenance center.',
+      },
+    ],
+    createdAt: now,
+    updatedAt: now,
+  };
+  list.unshift(item);
+  writeJson('maintenance', list);
+  res.status(201).json(item);
+});
+
+app.put('/api/maintenance/:id', requireAuth, (req, res) => {
+  const list = readMaintenance();
+  const idx = list.findIndex((m) => m.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Maintenance request not found.' });
+    return;
