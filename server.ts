@@ -636,3 +636,162 @@ app.post('/api/units', requireAuth, (req, res) => {
 
 app.put('/api/units/:id', requireAuth, (req, res) => {
   const list = readUnits();
+  const idx = list.findIndex((u) => u.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Unit not found.' });
+    return;
+  }
+  const propertyId = req.body?.propertyId ? cleanString(req.body.propertyId, 60) : list[idx].propertyId;
+  if (!readProperties().some((p) => p.id === propertyId)) {
+    res.status(400).json({ error: 'Selected property does not exist.' });
+    return;
+  }
+  list[idx] = {
+    ...list[idx],
+    propertyId,
+    building: cleanString(req.body?.building, 60) || list[idx].building,
+    floor: req.body?.floor !== undefined ? Math.max(0, Math.round(asNumber(req.body.floor, list[idx].floor))) : list[idx].floor,
+    unitNumber: cleanString(req.body?.unitNumber, 24) || list[idx].unitNumber,
+    layout: cleanString(req.body?.layout, 60) || list[idx].layout,
+    bedrooms: req.body?.bedrooms !== undefined ? Math.max(0, asNumber(req.body.bedrooms, list[idx].bedrooms)) : list[idx].bedrooms,
+    bathrooms: req.body?.bathrooms !== undefined ? Math.max(0.5, asNumber(req.body.bathrooms, list[idx].bathrooms)) : list[idx].bathrooms,
+    sizeSqFt: req.body?.sizeSqFt !== undefined ? Math.max(100, Math.round(asNumber(req.body.sizeSqFt, list[idx].sizeSqFt))) : list[idx].sizeSqFt,
+    monthlyRent: req.body?.monthlyRent !== undefined ? Math.max(0, asNumber(req.body.monthlyRent, list[idx].monthlyRent)) : list[idx].monthlyRent,
+    depositAmount: req.body?.depositAmount !== undefined ? Math.max(0, asNumber(req.body.depositAmount, list[idx].depositAmount)) : list[idx].depositAmount,
+    status: ['Occupied', 'Vacant', 'Reserved', 'Maintenance'].includes(req.body?.status)
+      ? req.body.status
+      : list[idx].status,
+    notes: req.body?.notes !== undefined ? cleanString(req.body.notes, 500) : list[idx].notes,
+    updatedAt: new Date().toISOString(),
+  };
+  writeJson('units', list);
+  res.json(list[idx]);
+});
+
+app.delete('/api/units/:id', requireAuth, (req, res) => {
+  const leases = readLeases();
+  if (leases.some((l) => l.unitId === req.params.id && (l.status === 'Active' || l.status === 'Pending Renewal'))) {
+    res.status(409).json({ error: 'Terminate the active lease linked to this unit before deleting it.' });
+    return;
+  }
+  const list = readUnits();
+  const next = list.filter((u) => u.id !== req.params.id);
+  if (next.length === list.length) {
+    res.status(404).json({ error: 'Unit not found.' });
+    return;
+  }
+  writeJson('units', next);
+  res.json({ deleted: req.params.id });
+});
+
+// ============================================================
+// Tenants CRUD
+// ============================================================
+
+app.get('/api/tenants', requireAuth, (_req, res) => {
+  res.json(readTenants());
+});
+
+app.post('/api/tenants', requireAuth, (req, res) => {
+  const fullName = cleanString(req.body?.fullName, 100);
+  const email = cleanString(req.body?.email, 120).toLowerCase();
+  if (!fullName || !EMAIL_RE.test(email)) {
+    res.status(400).json({ error: 'Enter a tenant name and a valid email address.' });
+    return;
+  }
+  const now = new Date().toISOString();
+  const list = readTenants();
+  const item: Tenant = {
+    id: generateId('ten'),
+    fullName,
+    email,
+    phone: cleanString(req.body?.phone, 40),
+    emergencyContact: cleanString(req.body?.emergencyContact, 80),
+    emergencyPhone: cleanString(req.body?.emergencyPhone, 40),
+    occupation: cleanString(req.body?.occupation, 80),
+    moveInPreference: cleanString(req.body?.moveInPreference, 60) || 'Flexible',
+    status: ['Active', 'Prospective', 'Former'].includes(req.body?.status) ? req.body.status : 'Prospective',
+    notes: cleanString(req.body?.notes, 500),
+    createdAt: now,
+    updatedAt: now,
+  };
+  list.push(item);
+  writeJson('tenants', list);
+  res.status(201).json(item);
+});
+
+app.put('/api/tenants/:id', requireAuth, (req, res) => {
+  const list = readTenants();
+  const idx = list.findIndex((t) => t.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Tenant not found.' });
+    return;
+  }
+  const email = req.body?.email !== undefined ? cleanString(req.body.email, 120).toLowerCase() : list[idx].email;
+  if (!EMAIL_RE.test(email)) {
+    res.status(400).json({ error: 'Enter a valid email address.' });
+    return;
+  }
+  list[idx] = {
+    ...list[idx],
+    fullName: cleanString(req.body?.fullName, 100) || list[idx].fullName,
+    email,
+    phone: req.body?.phone !== undefined ? cleanString(req.body.phone, 40) : list[idx].phone,
+    emergencyContact: req.body?.emergencyContact !== undefined ? cleanString(req.body.emergencyContact, 80) : list[idx].emergencyContact,
+    emergencyPhone: req.body?.emergencyPhone !== undefined ? cleanString(req.body.emergencyPhone, 40) : list[idx].emergencyPhone,
+    occupation: req.body?.occupation !== undefined ? cleanString(req.body.occupation, 80) : list[idx].occupation,
+    moveInPreference: req.body?.moveInPreference !== undefined ? cleanString(req.body.moveInPreference, 60) : list[idx].moveInPreference,
+    status: ['Active', 'Prospective', 'Former'].includes(req.body?.status) ? req.body.status : list[idx].status,
+    notes: req.body?.notes !== undefined ? cleanString(req.body.notes, 500) : list[idx].notes,
+    updatedAt: new Date().toISOString(),
+  };
+  writeJson('tenants', list);
+  res.json(list[idx]);
+});
+
+app.delete('/api/tenants/:id', requireAuth, (req, res) => {
+  const leases = readLeases();
+  if (leases.some((l) => l.tenantId === req.params.id && (l.status === 'Active' || l.status === 'Pending Renewal'))) {
+    res.status(409).json({ error: 'This tenant has an active lease. Terminate the lease before removing the profile.' });
+    return;
+  }
+  const list = readTenants();
+  const next = list.filter((t) => t.id !== req.params.id);
+  if (next.length === list.length) {
+    res.status(404).json({ error: 'Tenant not found.' });
+    return;
+  }
+  writeJson('tenants', next);
+  res.json({ deleted: req.params.id });
+});
+
+// ============================================================
+// Leases CRUD & Renewal
+// ============================================================
+
+app.get('/api/leases', requireAuth, (_req, res) => {
+  res.json(readLeases());
+});
+
+app.post('/api/leases', requireAuth, (req, res) => {
+  const propertyId = cleanString(req.body?.propertyId, 60);
+  const unitId = cleanString(req.body?.unitId, 60);
+  const tenantId = cleanString(req.body?.tenantId, 60);
+  const startDate = cleanString(req.body?.startDate, 20);
+  const endDate = cleanString(req.body?.endDate, 20);
+
+  if (!readProperties().some((p) => p.id === propertyId)) {
+    res.status(400).json({ error: 'Select a valid property.' });
+    return;
+  }
+  const unit = readUnits().find((u) => u.id === unitId && u.propertyId === propertyId);
+  if (!unit) {
+    res.status(400).json({ error: 'Select a unit that belongs to the chosen property.' });
+    return;
+  }
+  if (!readTenants().some((t) => t.id === tenantId)) {
+    res.status(400).json({ error: 'Select a valid tenant.' });
+    return;
+  }
+  if (!startDate || !endDate || endDate <= startDate) {
+    res.status(400).json({ error: 'Lease end date must be after the start date.' });
