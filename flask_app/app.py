@@ -16,3 +16,20 @@ def create_app() -> Flask:
     app.register_blueprint(auth_bp)
     app.register_blueprint(portfolio_bp)
 
+    @app.after_request
+    def apply_security_headers(response):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        return response
+
+    @app.errorhandler(404)
+    def not_found(_error):
+        return render_template("404.html"), 404
+
+    return app
+
+
+app = create_app()
+
+if __name__ == "__main__":
+    app.run(debug=False, host="127.0.0.1", port=int(os.environ.get("PORT", "5000")))
