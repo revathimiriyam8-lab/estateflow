@@ -150,3 +150,79 @@
   --action-secondary-hover: var(--core-sand-200);
   --action-secondary-text: var(--core-gray-900);
 
+  --action-copper: var(--core-copper-600);
+  --action-copper-hover: var(--core-copper-700);
+
+  --surface-success-subtle: var(--core-green-50);
+  --surface-warning-subtle: var(--core-amber-50);
+  --surface-error-subtle: var(--core-red-50);
+
+  --hero-gradient-start: #000000;
+  --hero-gradient-end: #666666;
+}
+
+.dark {
+  /* Dark Mode Backgrounds strictly from approved palette:
+     #000000 · #181818 · #1F1F1F · #272727 · #313131 · #131209 */
+  --surface-canvas: #131209;
+  --surface-primary: #181818;
+  --surface-primary-subtle: #1f1f1f;
+  --surface-secondary: #272727;
+  --surface-secondary-hover: #313131;
+  --surface-nav: rgba(24, 24, 24, 0.86);
+  --surface-inverted: var(--core-sand-100);
+
+  --border-primary: #313131;
+  --border-secondary: #272727;
+  --border-strong: #494740;
+  --border-focus: var(--core-copper-400);
+
+  --text-primary: var(--core-sand-50);
+  --text-secondary: #d5cfc3;
+  --text-tertiary: #a6a094;
+  --text-inverted: var(--core-gray-900);
+  --text-accent: var(--core-copper-300);
+  --text-olive: var(--core-olive-200);
+  --text-success: #89ba99;
+  --text-warning: #e0b272;
+  --text-error: #e6958d;
+
+  --action-primary: var(--core-olive-400);
+  --action-primary-hover: var(--core-olive-500);
+  --action-primary-active: var(--core-olive-600);
+  --action-primary-text: #fdfcfa;
+
+  --action-secondary: #272727;
+  --action-secondary-hover: #313131;
+  --action-secondary-text: var(--core-sand-50);
+
+  --action-copper: var(--core-copper-500);
+  --action-copper-hover: var(--core-copper-400);
+
+  --surface-success-subtle: #1e2d23;
+  --surface-warning-subtle: #2c2419;
+  --surface-error-subtle: #2f1d1b;
+
+  --hero-gradient-start: #ffffff;
+  --hero-gradient-end: #9b9b9b;
+}
+
+@layer base {
+  html {
+    font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+    scroll-behavior: smooth;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    margin: 0;
+    font-style: normal;
+  }
+
+  *, *::before, *::after {
