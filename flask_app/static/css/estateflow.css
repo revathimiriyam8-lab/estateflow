@@ -16,3 +16,20 @@ body {
 }
 
 .btn-ef-primary {
+  background-color: var(--ef-olive);
+  border-color: var(--ef-olive);
+  color: #faf8f4;
+  border-radius: 8px;
+}
+
+.btn-ef-primary:hover {
+  background-color: var(--ef-olive-hover);
+  border-color: var(--ef-olive-hover);
+  color: #faf8f4;
+}
+
+.ef-card {
+  background-color: var(--ef-surface);
+  border: 1px solid var(--ef-border);
+  border-radius: 16px;
+}
