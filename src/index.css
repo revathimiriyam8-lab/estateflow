@@ -1,0 +1,76 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================
+   Layer 1: Core Colors (Brand & Semantic Palettes)
+   Primary: Deep Olive #465344
+   Secondary: Sand #EDE5D8
+   Accent: Copper #B67B55
+   Supporting Charcoal: #282B28
+   ============================================================ */
+:root {
+  /* Core Primary (Olive) */
+  --core-olive-00: #f4f6f3;
+  --core-olive-50: #e7ebe5;
+  --core-olive-100: #cfd7cc;
+  --core-olive-200: #aebaa9;
+  --core-olive-300: #869680;
+  --core-olive-400: #63735e;
+  --core-olive-500: #465344;
+  --core-olive-600: #394437;
+  --core-olive-700: #2e372d;
+  --core-olive-800: #242b23;
+  --core-olive-900: #1a2019;
+  --core-olive-1000: #101410;
+
+  /* Core Secondary (Sand) */
+  --core-sand-00: #faf8f4;
+  --core-sand-50: #f5f0e8;
+  --core-sand-100: #ede5d8;
+  --core-sand-200: #dfd3bf;
+  --core-sand-300: #cbbba1;
+  --core-sand-400: #b29f80;
+  --core-sand-500: #998566;
+  --core-sand-600: #7d6c52;
+  --core-sand-700: #615440;
+  --core-sand-800: #463d2e;
+  --core-sand-900: #2b261c;
+  --core-sand-1000: #131209;
+
+  /* Core Accent (Copper) */
+  --core-copper-00: #fbf6f2;
+  --core-copper-50: #f5e9e0;
+  --core-copper-100: #ebd4c3;
+  --core-copper-200: #dfb99e;
+  --core-copper-300: #d19d7a;
+  --core-copper-400: #c38a65;
+  --core-copper-500: #b67b55;
+  --core-copper-600: #986342;
+  --core-copper-700: #7b4f34;
+  --core-copper-800: #5d3b27;
+  --core-copper-900: #3e271a;
+  --core-copper-1000: #22150e;
+
+  /* Core Grayscale (Warm Architectural Charcoal) */
+  --core-gray-00: #fdfcfa;
+  --core-gray-50: #f7f5f1;
+  --core-gray-100: #eeebe5;
+  --core-gray-150: #e5e1d9;
+  --core-gray-200: #d8d3c9;
+  --core-gray-300: #bcb6aa;
+  --core-gray-400: #938e83;
+  --core-gray-500: #6e6a61;
+  --core-gray-600: #53504a;
+  --core-gray-700: #3c3a36;
+  --core-gray-750: #313131;
+  --core-gray-800: #272727;
+  --core-gray-850: #1f1f1f;
+  --core-gray-870: #181818;
+  --core-gray-900: #282b28;
+  --core-gray-950: #131209;
+  --core-gray-1000: #000000;
+
+  /* Core Semantic Palettes */
+  --core-green-50: #edf5ef;
+  --core-green-500: #3d6b4d;
+  --core-green-700: #294c36;
