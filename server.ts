@@ -795,3 +795,162 @@ app.post('/api/leases', requireAuth, (req, res) => {
   }
   if (!startDate || !endDate || endDate <= startDate) {
     res.status(400).json({ error: 'Lease end date must be after the start date.' });
+    return;
+  }
+
+  const now = new Date().toISOString();
+  const list = readLeases();
+  const status = ['Draft', 'Active', 'Pending Renewal', 'Expired', 'Terminated'].includes(req.body?.status)
+    ? req.body.status
+    : 'Active';
+
+  const item: Lease = {
+    id: generateId('lease'),
+    propertyId,
+    unitId,
+    tenantId,
+    leaseCode: cleanString(req.body?.leaseCode, 30) || `LSE ${new Date().getFullYear()} ${unit.unitNumber}`,
+    startDate,
+    endDate,
+    monthlyRent: Math.max(0, asNumber(req.body?.monthlyRent, unit.monthlyRent)),
+    securityDeposit: Math.max(0, asNumber(req.body?.securityDeposit, unit.depositAmount)),
+    paymentDay: Math.max(1, Math.min(28, Math.round(asNumber(req.body?.paymentDay, 1)))),
+    terms: cleanString(req.body?.terms, 600),
+    status,
+    renewalCount: 0,
+    createdAt: now,
+    updatedAt: now,
+  };
+  list.push(item);
+  writeJson('leases', list);
+  syncUnitOccupancy(unitId);
+
+  // Mark tenant active when an active lease is created.
+  if (status === 'Active') {
+    const tenants = readTenants();
+    const ti = tenants.findIndex((t) => t.id === tenantId);
+    if (ti !== -1 && tenants[ti].status !== 'Active') {
+      tenants[ti] = { ...tenants[ti], status: 'Active', updatedAt: now };
+      writeJson('tenants', tenants);
+    }
+
+    // Create initial simulated rent schedule entry.
+    const rentRecords = readRentRecords();
+    const startObj = new Date(`${startDate}T00:00:00Z`);
+    const periodLabel = startObj.toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    rentRecords.push({
+      id: generateId('rent'),
+      leaseId: item.id,
+      propertyId,
+      unitId,
+      tenantId,
+      periodLabel,
+      dueDate: startDate,
+      amountDue: item.monthlyRent,
+      amountPaid: 0,
+      status: 'Scheduled',
+      isSimulated: true,
+      payments: [],
+      notes: 'Auto scheduled from new lease agreement.',
+      createdAt: now,
+      updatedAt: now,
+    });
+    writeJson('rentRecords', rentRecords);
+  }
+
+  res.status(201).json(item);
+});
+
+app.put('/api/leases/:id', requireAuth, (req, res) => {
+  const list = readLeases();
+  const idx = list.findIndex((l) => l.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Lease not found.' });
+    return;
+  }
+  const prevUnitId = list[idx].unitId;
+  const startDate = req.body?.startDate ? cleanString(req.body.startDate, 20) : list[idx].startDate;
+  const endDate = req.body?.endDate ? cleanString(req.body.endDate, 20) : list[idx].endDate;
+  if (endDate <= startDate) {
+    res.status(400).json({ error: 'End date must come after start date.' });
+    return;
+  }
+  list[idx] = {
+    ...list[idx],
+    startDate,
+    endDate,
+    monthlyRent: req.body?.monthlyRent !== undefined ? Math.max(0, asNumber(req.body.monthlyRent, list[idx].monthlyRent)) : list[idx].monthlyRent,
+    securityDeposit: req.body?.securityDeposit !== undefined ? Math.max(0, asNumber(req.body.securityDeposit, list[idx].securityDeposit)) : list[idx].securityDeposit,
+    paymentDay: req.body?.paymentDay !== undefined ? Math.max(1, Math.min(28, Math.round(asNumber(req.body.paymentDay, list[idx].paymentDay)))) : list[idx].paymentDay,
+    terms: req.body?.terms !== undefined ? cleanString(req.body.terms, 600) : list[idx].terms,
+    status: ['Draft', 'Active', 'Pending Renewal', 'Expired', 'Terminated'].includes(req.body?.status)
+      ? req.body.status
+      : list[idx].status,
+    updatedAt: new Date().toISOString(),
+  };
+  writeJson('leases', list);
+  syncUnitOccupancy(prevUnitId);
+  res.json(list[idx]);
+});
+
+app.post('/api/leases/:id/renew', requireAuth, (req, res) => {
+  const list = readLeases();
+  const idx = list.findIndex((l) => l.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Lease not found.' });
+    return;
+  }
+  const current = list[idx];
+  const months = Math.max(1, Math.min(60, Math.round(asNumber(req.body?.months, 12))));
+  const newMonthlyRent = Math.max(0, asNumber(req.body?.monthlyRent, current.monthlyRent));
+  const endObj = new Date(`${current.endDate}T00:00:00Z`);
+  endObj.setUTCMonth(endObj.getUTCMonth() + months);
+  const newEndDate = endObj.toISOString().slice(0, 10);
+
+  list[idx] = {
+    ...current,
+    endDate: newEndDate,
+    monthlyRent: newMonthlyRent,
+    status: 'Active',
+    renewalCount: current.renewalCount + 1,
+    updatedAt: new Date().toISOString(),
+  };
+  writeJson('leases', list);
+  syncUnitOccupancy(current.unitId);
+
+  const units = readUnits();
+  const ui = units.findIndex((u) => u.id === current.unitId);
+  if (ui !== -1) {
+    units[ui] = { ...units[ui], monthlyRent: newMonthlyRent, updatedAt: new Date().toISOString() };
+    writeJson('units', units);
+  }
+
+  res.json(list[idx]);
+});
+
+app.delete('/api/leases/:id', requireAuth, (req, res) => {
+  const list = readLeases();
+  const target = list.find((l) => l.id === req.params.id);
+  if (!target) {
+    res.status(404).json({ error: 'Lease not found.' });
+    return;
+  }
+  writeJson('leases', list.filter((l) => l.id !== req.params.id));
+  syncUnitOccupancy(target.unitId);
+  res.json({ deleted: req.params.id });
+});
+
+// ============================================================
+// Simulated Rent Records & Ledger
+// ============================================================
+
+app.get('/api/rent', requireAuth, (_req, res) => {
+  res.json(readRentRecords());
+});
+
+app.post('/api/rent', requireAuth, (req, res) => {
+  const leaseId = cleanString(req.body?.leaseId, 60);
+  const lease = readLeases().find((l) => l.id === leaseId);
+  if (!lease) {
+    res.status(400).json({ error: 'Select an existing lease to add a rent schedule entry.' });
+    return;
