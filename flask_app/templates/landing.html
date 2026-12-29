@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+  <section class="py-4 mb-5">
+    <h1 class="display-5 fw-semibold mb-3">Every property<br />One clear view</h1>
+    <p class="lead text-muted" style="max-width: 640px;">
+      Organize residential, commercial, and mixed use properties, units, leases, simulated rent ledgers, maintenance, and documents using local JSON storage.
+    </p>
+    <p class="small text-muted mb-4">
+      {{ properties|length }} properties · {{ occupied_count }} of {{ unit_count }} units occupied
+    </p>
+    <a class="btn btn-ef-primary px-4 py-2" href="{{ url_for('auth.register') }}">Create local account</a>
+  </section>
