@@ -34,3 +34,38 @@ def dashboard():
         units=units,
         leases=leases,
         maintenance=maintenance,
+        rent_records=rent_records,
+        expenses=expenses,
+        occupied_count=sum(1 for u in units if u.get("status") == "Occupied"),
+        vacant_count=sum(1 for u in units if u.get("status") == "Vacant"),
+        open_maintenance=sum(
+            1 for m in maintenance if m.get("status") in ("Open", "In Progress", "Awaiting Parts")
+        ),
+    )
+
+
+@portfolio_bp.route("/export/properties.csv")
+@login_required
+def export_properties():
+    properties = read_json("properties", [])
+    csv_data = build_csv(
+        ["Code", "Name", "Category", "City", "Region", "Floors", "SqFt", "Status"],
+        [
+            [
+                p.get("code"),
+                p.get("name"),
+                p.get("category"),
+                p.get("city"),
+                p.get("region"),
+                p.get("floors"),
+                p.get("totalSqFt"),
+                p.get("status"),
+            ]
+            for p in properties
+        ],
+    )
+    return Response(
+        csv_data,
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=estateflow-properties.csv"},
+    )
