@@ -317,3 +317,162 @@ app.put('/api/auth/password', requireAuth, (req: AuthenticatedRequest, res: Resp
 
 // ============================================================
 // Dashboard & Global Search
+// ============================================================
+
+app.get('/api/dashboard', requireAuth, (_req, res) => {
+  const properties = readProperties();
+  const units = readUnits();
+  const tenants = readTenants();
+  const leases = readLeases();
+  const rentRecords = readRentRecords();
+  const maintenance = readMaintenance();
+  const inspections = readInspections();
+  const expenses = readExpenses();
+  const vendors = readVendors();
+  const documents = readDocuments();
+
+  const occupiedUnits = units.filter((u) => u.status === 'Occupied').length;
+  const vacantUnits = units.filter((u) => u.status === 'Vacant').length;
+  const reservedUnits = units.filter((u) => u.status === 'Reserved').length;
+  const maintenanceUnits = units.filter((u) => u.status === 'Maintenance').length;
+  const occupancyRate = units.length ? Math.round((occupiedUnits / units.length) * 1000) / 10 : 0;
+
+  const activeLeases = leases.filter((l) => l.status === 'Active');
+  const pendingRenewals = leases.filter((l) => l.status === 'Pending Renewal');
+  const monthlyScheduledRent = activeLeases.reduce((acc, l) => acc + l.monthlyRent, 0) +
+    pendingRenewals.reduce((acc, l) => acc + l.monthlyRent, 0);
+
+  const openMaintenance = maintenance.filter(
+    (m) => m.status === 'Open' || m.status === 'In Progress' || m.status === 'Awaiting Parts'
+  );
+  const urgentMaintenance = openMaintenance.filter((m) => m.priority === 'Urgent' || m.priority === 'High');
+
+  const outstandingRent = rentRecords
+    .filter((r) => r.status === 'Overdue' || r.status === 'Partial')
+    .reduce((acc, r) => acc + Math.max(0, r.amountDue - r.amountPaid), 0);
+
+  const decemberExpenses = expenses
+    .filter((e) => e.expenseDate.startsWith('2026-12'))
+    .reduce((acc, e) => acc + e.amount, 0);
+
+  const decemberCollected = rentRecords
+    .filter((r) => r.periodLabel === 'December 2026')
+    .reduce((acc, r) => acc + r.amountPaid, 0);
+
+  const followUpInspections = inspections.filter(
+    (i) => i.status === 'Follow Up Required' || i.status === 'Scheduled'
+  );
+
+  // Build monthly series for chart
+  const monthBuckets = [
+    { label: 'Oct 2026', match: 'October 2026', expPrefix: '2026-10' },
+    { label: 'Nov 2026', match: 'November 2026', expPrefix: '2026-11' },
+    { label: 'Dec 2026', match: 'December 2026', expPrefix: '2026-12' },
+    { label: 'Jan 2027', match: 'January 2027', expPrefix: '2027-01' },
+  ];
+
+  const cashflowSeries = monthBuckets.map((b) => ({
+    month: b.label,
+    collected: rentRecords
+      .filter((r) => r.periodLabel === b.match)
+      .reduce((sum, r) => sum + r.amountPaid, 0),
+    due: rentRecords
+      .filter((r) => r.periodLabel === b.match)
+      .reduce((sum, r) => sum + r.amountDue, 0),
+    expenses: expenses
+      .filter((e) => e.expenseDate.startsWith(b.expPrefix))
+      .reduce((sum, e) => sum + e.amount, 0),
+  }));
+
+  res.json({
+    metrics: {
+      totalProperties: properties.length,
+      totalUnits: units.length,
+      occupiedUnits,
+      vacantUnits,
+      reservedUnits,
+      maintenanceUnits,
+      occupancyRate,
+      activeTenants: tenants.filter((t) => t.status === 'Active').length,
+      activeLeases: activeLeases.length,
+      pendingRenewals: pendingRenewals.length,
+      monthlyScheduledRent,
+      decemberCollected,
+      outstandingRent,
+      decemberExpenses,
+      openMaintenanceCount: openMaintenance.length,
+      urgentMaintenanceCount: urgentMaintenance.length,
+      followUpInspectionsCount: followUpInspections.length,
+      vendorCount: vendors.length,
+      documentCount: documents.length,
+    },
+    cashflowSeries,
+    recentMaintenance: openMaintenance.slice(0, 5),
+    upcomingLeases: pendingRenewals.concat(activeLeases).sort((a, b) => a.endDate.localeCompare(b.endDate)).slice(0, 5),
+    upcomingInspections: followUpInspections.slice(0, 4),
+    propertyBreakdown: properties.map((p) => {
+      const propUnits = units.filter((u) => u.propertyId === p.id);
+      const occ = propUnits.filter((u) => u.status === 'Occupied').length;
+      const propRent = leases
+        .filter((l) => l.propertyId === p.id && (l.status === 'Active' || l.status === 'Pending Renewal'))
+        .reduce((sum, l) => sum + l.monthlyRent, 0);
+      return {
+        id: p.id,
+        name: p.name,
+        category: p.category,
+        city: p.city,
+        imageUrl: p.imageUrl,
+        totalUnits: propUnits.length,
+        occupiedUnits: occ,
+        vacantUnits: propUnits.filter((u) => u.status === 'Vacant').length,
+        monthlyRent: propRent,
+      };
+    }),
+  });
+});
+
+app.get('/api/search', requireAuth, (req: Request, res: Response) => {
+  const q = cleanString(req.query.q, 80).toLowerCase();
+  if (!q) {
+    res.json({ results: [] });
+    return;
+  }
+  const results: SearchResult[] = [];
+
+  for (const p of readProperties()) {
+    if (`${p.name} ${p.address} ${p.city} ${p.code} ${p.category}`.toLowerCase().includes(q)) {
+      results.push({ type: 'property', id: p.id, title: p.name, subtitle: `${p.city}, ${p.region} · ${p.category}`, module: 'properties' });
+    }
+  }
+  for (const u of readUnits()) {
+    if (`${u.unitNumber} ${u.building} ${u.layout} ${u.status}`.toLowerCase().includes(q)) {
+      results.push({ type: 'unit', id: u.id, title: `Unit ${u.unitNumber} · ${u.layout}`, subtitle: `${u.building} · Floor ${u.floor} · ${u.status}`, module: 'units' });
+    }
+  }
+  for (const t of readTenants()) {
+    if (`${t.fullName} ${t.email} ${t.occupation}`.toLowerCase().includes(q)) {
+      results.push({ type: 'tenant', id: t.id, title: t.fullName, subtitle: `${t.email} · ${t.status}`, module: 'tenants' });
+    }
+  }
+  for (const l of readLeases()) {
+    if (`${l.leaseCode} ${l.terms} ${l.status}`.toLowerCase().includes(q)) {
+      results.push({ type: 'lease', id: l.id, title: l.leaseCode, subtitle: `${l.startDate} to ${l.endDate} · ${l.status}`, module: 'leases' });
+    }
+  }
+  for (const m of readMaintenance()) {
+    if (`${m.ticketCode} ${m.title} ${m.description} ${m.category}`.toLowerCase().includes(q)) {
+      results.push({ type: 'maintenance', id: m.id, title: `${m.ticketCode} · ${m.title}`, subtitle: `${m.priority} priority · ${m.status}`, module: 'maintenance' });
+    }
+  }
+  for (const v of readVendors()) {
+    if (`${v.companyName} ${v.contactName} ${v.specialty} ${v.city}`.toLowerCase().includes(q)) {
+      results.push({ type: 'vendor', id: v.id, title: v.companyName, subtitle: `${v.specialty} · ${v.contactName}`, module: 'vendors' });
+    }
+  }
+  for (const d of readDocuments()) {
+    if (`${d.title} ${d.fileName} ${d.category}`.toLowerCase().includes(q)) {
+      results.push({ type: 'document', id: d.id, title: d.title, subtitle: `${d.category} · ${d.fileName}`, module: 'documents' });
+    }
+  }
+
+  res.json({ results: results.slice(0, 20) });
