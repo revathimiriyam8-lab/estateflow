@@ -244,3 +244,84 @@ export interface Vendor {
     | 'Landscaping'
     | 'General Contracting'
     | 'Roofing'
+    | 'Cleaning'
+    | 'Safety Systems';
+  email: string;
+  phone: string;
+  city: string;
+  hourlyRate: number;
+  preferred: boolean;
+  insuranceExpiry: string;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DocumentRecord {
+  id: string;
+  propertyId: string;
+  unitId?: string;
+  leaseId?: string;
+  inspectionId?: string;
+  title: string;
+  category: DocumentCategory;
+  fileName: string;
+  storedName?: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedBy: string;
+  uploadedAt: string;
+  notes: string;
+}
+
+export interface AppSettings {
+  portfolioName: string;
+  currency: 'USD' | 'EUR' | 'GBP' | 'CAD';
+  fiscalYearStart: string;
+  defaultPaymentDay: number;
+  lateFeeGraceDays: number;
+  propertyCategories: string[];
+  maintenanceCategories: string[];
+  expenseCategories: string[];
+  demoModeBanner: boolean;
+  dateFormat: 'MMM D, YYYY' | 'YYYY-MM-DD' | 'DD/MM/YYYY';
+  updatedAt: string;
+}
+
+export interface BackupMeta {
+  fileName: string;
+  createdAt: string;
+  sizeBytes: number;
+}
+
+export interface SearchResult {
+  type:
+    | 'property'
+    | 'unit'
+    | 'tenant'
+    | 'lease'
+    | 'maintenance'
+    | 'vendor'
+    | 'document'
+    | 'expense'
+    | 'inspection';
+  id: string;
+  title: string;
+  subtitle: string;
+  module: AppModule;
+}
+
+export type AppModule =
+  | 'dashboard'
+  | 'properties'
+  | 'units'
+  | 'tenants'
+  | 'leases'
+  | 'rent'
+  | 'maintenance'
+  | 'inspections'
+  | 'expenses'
+  | 'vendors'
+  | 'documents'
+  | 'reports'
+  | 'settings';
