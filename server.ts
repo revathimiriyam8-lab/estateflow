@@ -1113,3 +1113,163 @@ app.put('/api/maintenance/:id', requireAuth, (req, res) => {
   if (idx === -1) {
     res.status(404).json({ error: 'Maintenance request not found.' });
     return;
+  }
+  list[idx] = {
+    ...list[idx],
+    title: cleanString(req.body?.title, 120) || list[idx].title,
+    description: req.body?.description !== undefined ? cleanString(req.body.description, 800) : list[idx].description,
+    vendorId: req.body?.vendorId !== undefined ? cleanString(req.body.vendorId, 60) || undefined : list[idx].vendorId,
+    priority: ['Low', 'Medium', 'High', 'Urgent'].includes(req.body?.priority) ? req.body.priority : list[idx].priority,
+    estimatedCost: req.body?.estimatedCost !== undefined ? Math.max(0, asNumber(req.body.estimatedCost, list[idx].estimatedCost)) : list[idx].estimatedCost,
+    actualCost: req.body?.actualCost !== undefined ? Math.max(0, asNumber(req.body.actualCost, list[idx].actualCost)) : list[idx].actualCost,
+    scheduledDate: req.body?.scheduledDate !== undefined ? cleanString(req.body.scheduledDate, 20) : list[idx].scheduledDate,
+    updatedAt: new Date().toISOString(),
+  };
+  writeJson('maintenance', list);
+  res.json(list[idx]);
+});
+
+app.post('/api/maintenance/:id/transition', requireAuth, (req: AuthenticatedRequest, res) => {
+  const list = readMaintenance();
+  const idx = list.findIndex((m) => m.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Maintenance request not found.' });
+    return;
+  }
+  const current = list[idx];
+  const nextStatus = cleanString(req.body?.status, 30) as MaintenanceStatus;
+  if (!MAINTENANCE_TRANSITIONS[current.status]?.includes(nextStatus)) {
+    res.status(400).json({ error: `Cannot move from ${current.status} to ${nextStatus}.` });
+    return;
+  }
+  const now = new Date().toISOString();
+  const note = cleanString(req.body?.note, 400) || `Status updated to ${nextStatus}.`;
+  const actualCost = req.body?.actualCost !== undefined ? Math.max(0, asNumber(req.body.actualCost, current.actualCost)) : current.actualCost;
+
+  list[idx] = {
+    ...current,
+    status: nextStatus,
+    actualCost,
+    resolvedDate: nextStatus === 'Completed' || nextStatus === 'Closed' ? now.slice(0, 10) : current.resolvedDate,
+    history: [
+      ...current.history,
+      {
+        id: generateId('mh'),
+        timestamp: now,
+        author: req.user?.name || 'Property Manager',
+        fromStatus: current.status,
+        toStatus: nextStatus,
+        note,
+      },
+    ],
+    updatedAt: now,
+  };
+  writeJson('maintenance', list);
+  res.json(list[idx]);
+});
+
+app.delete('/api/maintenance/:id', requireAuth, (req, res) => {
+  const list = readMaintenance();
+  const next = list.filter((m) => m.id !== req.params.id);
+  if (next.length === list.length) {
+    res.status(404).json({ error: 'Maintenance request not found.' });
+    return;
+  }
+  writeJson('maintenance', next);
+  res.json({ deleted: req.params.id });
+});
+
+// ============================================================
+// Inspections CRUD
+// ============================================================
+
+app.get('/api/inspections', requireAuth, (_req, res) => {
+  res.json(readInspections());
+});
+
+app.post('/api/inspections', requireAuth, (req: AuthenticatedRequest, res) => {
+  const propertyId = cleanString(req.body?.propertyId, 60);
+  if (!readProperties().some((p) => p.id === propertyId)) {
+    res.status(400).json({ error: 'Select a valid property.' });
+    return;
+  }
+  const now = new Date().toISOString();
+  const list = readInspections();
+  const rawUrls: string[] = Array.isArray(req.body?.imageUrls) ? req.body.imageUrls : [];
+  const safeUrls = rawUrls.map((u) => cleanString(u, 300)).filter((u) => u && isValidImageUrl(u)).slice(0, 8);
+
+  const item: Inspection = {
+    id: generateId('ins'),
+    inspectionCode: `INS ${405 + list.length}`,
+    propertyId,
+    unitId: cleanString(req.body?.unitId, 60) || undefined,
+    type: ['Move In', 'Move Out', 'Routine Quarterly', 'Safety Compliance', 'Pre Renewal'].includes(req.body?.type)
+      ? req.body.type
+      : 'Routine Quarterly',
+    inspectorName: cleanString(req.body?.inspectorName, 80) || req.user?.name || 'Inspector',
+    scheduledDate: cleanString(req.body?.scheduledDate, 20) || now.slice(0, 10),
+    completedDate: req.body?.status === 'Completed' ? now.slice(0, 10) : undefined,
+    status: ['Scheduled', 'In Progress', 'Completed', 'Follow Up Required'].includes(req.body?.status)
+      ? req.body.status
+      : 'Scheduled',
+    overallCondition: ['Excellent', 'Good', 'Fair', 'Needs Attention'].includes(req.body?.overallCondition)
+      ? req.body.overallCondition
+      : 'Good',
+    findings: cleanString(req.body?.findings, 800),
+    followUpAction: cleanString(req.body?.followUpAction, 500),
+    followUpDueDate: cleanString(req.body?.followUpDueDate, 20) || undefined,
+    imageUrls: safeUrls,
+    createdAt: now,
+    updatedAt: now,
+  };
+  list.unshift(item);
+  writeJson('inspections', list);
+  res.status(201).json(item);
+});
+
+app.put('/api/inspections/:id', requireAuth, (req, res) => {
+  const list = readInspections();
+  const idx = list.findIndex((i) => i.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Inspection not found.' });
+    return;
+  }
+  const rawUrls: string[] | undefined = Array.isArray(req.body?.imageUrls) ? req.body.imageUrls : undefined;
+  const imageUrls = rawUrls
+    ? rawUrls.map((u) => cleanString(u, 300)).filter((u) => u && isValidImageUrl(u)).slice(0, 8)
+    : list[idx].imageUrls;
+
+  const status = ['Scheduled', 'In Progress', 'Completed', 'Follow Up Required'].includes(req.body?.status)
+    ? req.body.status
+    : list[idx].status;
+
+  list[idx] = {
+    ...list[idx],
+    status,
+    overallCondition: ['Excellent', 'Good', 'Fair', 'Needs Attention'].includes(req.body?.overallCondition)
+      ? req.body.overallCondition
+      : list[idx].overallCondition,
+    findings: req.body?.findings !== undefined ? cleanString(req.body.findings, 800) : list[idx].findings,
+    followUpAction: req.body?.followUpAction !== undefined ? cleanString(req.body.followUpAction, 500) : list[idx].followUpAction,
+    followUpDueDate: req.body?.followUpDueDate !== undefined ? cleanString(req.body.followUpDueDate, 20) || undefined : list[idx].followUpDueDate,
+    completedDate: status === 'Completed' && !list[idx].completedDate ? new Date().toISOString().slice(0, 10) : list[idx].completedDate,
+    imageUrls,
+    updatedAt: new Date().toISOString(),
+  };
+  writeJson('inspections', list);
+  res.json(list[idx]);
+});
+
+app.delete('/api/inspections/:id', requireAuth, (req, res) => {
+  const list = readInspections();
+  const next = list.filter((i) => i.id !== req.params.id);
+  if (next.length === list.length) {
+    res.status(404).json({ error: 'Inspection not found.' });
+    return;
+  }
+  writeJson('inspections', next);
+  res.json({ deleted: req.params.id });
+});
+
+// ============================================================
+// Expenses CRUD
