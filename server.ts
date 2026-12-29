@@ -1273,3 +1273,162 @@ app.delete('/api/inspections/:id', requireAuth, (req, res) => {
 
 // ============================================================
 // Expenses CRUD
+// ============================================================
+
+app.get('/api/expenses', requireAuth, (_req, res) => {
+  res.json(readExpenses());
+});
+
+app.post('/api/expenses', requireAuth, (req, res) => {
+  const propertyId = cleanString(req.body?.propertyId, 60);
+  const title = cleanString(req.body?.title, 120);
+  const amount = asNumber(req.body?.amount, 0);
+  if (!readProperties().some((p) => p.id === propertyId)) {
+    res.status(400).json({ error: 'Select a valid property.' });
+    return;
+  }
+  if (!title || amount <= 0) {
+    res.status(400).json({ error: 'Enter an expense title and an amount greater than zero.' });
+    return;
+  }
+  const now = new Date().toISOString();
+  const item: Expense = {
+    id: generateId('exp'),
+    propertyId,
+    maintenanceRequestId: cleanString(req.body?.maintenanceRequestId, 60) || undefined,
+    vendorId: cleanString(req.body?.vendorId, 60) || undefined,
+    category: [
+      'Maintenance',
+      'Utilities',
+      'Insurance',
+      'Property Tax',
+      'Landscaping',
+      'Management Fee',
+      'Capital Improvement',
+      'Cleaning',
+    ].includes(req.body?.category)
+      ? req.body.category
+      : 'Maintenance',
+    title,
+    description: cleanString(req.body?.description, 500),
+    amount: Math.round(amount * 100) / 100,
+    expenseDate: cleanString(req.body?.expenseDate, 20) || now.slice(0, 10),
+    paymentReference: cleanString(req.body?.paymentReference, 40) || `EXP ${Date.now().toString().slice(-5)}`,
+    recurring: Boolean(req.body?.recurring),
+    createdAt: now,
+    updatedAt: now,
+  };
+  const list = readExpenses();
+  list.unshift(item);
+  writeJson('expenses', list);
+  res.status(201).json(item);
+});
+
+app.delete('/api/expenses/:id', requireAuth, (req, res) => {
+  const list = readExpenses();
+  const next = list.filter((e) => e.id !== req.params.id);
+  if (next.length === list.length) {
+    res.status(404).json({ error: 'Expense record not found.' });
+    return;
+  }
+  writeJson('expenses', next);
+  res.json({ deleted: req.params.id });
+});
+
+// ============================================================
+// Vendors CRUD
+// ============================================================
+
+app.get('/api/vendors', requireAuth, (_req, res) => {
+  res.json(readVendors());
+});
+
+app.post('/api/vendors', requireAuth, (req, res) => {
+  const companyName = cleanString(req.body?.companyName, 100);
+  const email = cleanString(req.body?.email, 120).toLowerCase();
+  if (!companyName || !EMAIL_RE.test(email)) {
+    res.status(400).json({ error: 'Enter a company name and valid email address.' });
+    return;
+  }
+  const now = new Date().toISOString();
+  const item: Vendor = {
+    id: generateId('ven'),
+    companyName,
+    contactName: cleanString(req.body?.contactName, 80),
+    specialty: [
+      'Plumbing',
+      'Electrical',
+      'HVAC',
+      'Landscaping',
+      'General Contracting',
+      'Roofing',
+      'Cleaning',
+      'Safety Systems',
+    ].includes(req.body?.specialty)
+      ? req.body.specialty
+      : 'General Contracting',
+    email,
+    phone: cleanString(req.body?.phone, 40),
+    city: cleanString(req.body?.city, 60),
+    hourlyRate: Math.max(0, asNumber(req.body?.hourlyRate, 110)),
+    preferred: Boolean(req.body?.preferred),
+    insuranceExpiry: cleanString(req.body?.insuranceExpiry, 20) || '2027-12-31',
+    notes: cleanString(req.body?.notes, 500),
+    createdAt: now,
+    updatedAt: now,
+  };
+  const list = readVendors();
+  list.push(item);
+  writeJson('vendors', list);
+  res.status(201).json(item);
+});
+
+app.put('/api/vendors/:id', requireAuth, (req, res) => {
+  const list = readVendors();
+  const idx = list.findIndex((v) => v.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Vendor not found.' });
+    return;
+  }
+  list[idx] = {
+    ...list[idx],
+    companyName: cleanString(req.body?.companyName, 100) || list[idx].companyName,
+    contactName: req.body?.contactName !== undefined ? cleanString(req.body.contactName, 80) : list[idx].contactName,
+    phone: req.body?.phone !== undefined ? cleanString(req.body.phone, 40) : list[idx].phone,
+    city: req.body?.city !== undefined ? cleanString(req.body.city, 60) : list[idx].city,
+    hourlyRate: req.body?.hourlyRate !== undefined ? Math.max(0, asNumber(req.body.hourlyRate, list[idx].hourlyRate)) : list[idx].hourlyRate,
+    preferred: req.body?.preferred !== undefined ? Boolean(req.body.preferred) : list[idx].preferred,
+    insuranceExpiry: req.body?.insuranceExpiry !== undefined ? cleanString(req.body.insuranceExpiry, 20) : list[idx].insuranceExpiry,
+    notes: req.body?.notes !== undefined ? cleanString(req.body.notes, 500) : list[idx].notes,
+    updatedAt: new Date().toISOString(),
+  };
+  writeJson('vendors', list);
+  res.json(list[idx]);
+});
+
+app.delete('/api/vendors/:id', requireAuth, (req, res) => {
+  const list = readVendors();
+  const next = list.filter((v) => v.id !== req.params.id);
+  if (next.length === list.length) {
+    res.status(404).json({ error: 'Vendor not found.' });
+    return;
+  }
+  writeJson('vendors', next);
+  res.json({ deleted: req.params.id });
+});
+
+// ============================================================
+// Documents & Safe Local Uploads
+// ============================================================
+
+function saveBase64Upload(originalName: string, base64Data: string): { storedName: string; sizeBytes: number; ext: string } {
+  const rawExt = path.extname(originalName).toLowerCase();
+  const ext = ALLOWED_UPLOAD_EXT.has(rawExt) ? rawExt : '';
+  if (!ext) {
+    throw new Error('Unsupported file type. Upload PNG, JPG, WEBP, PDF, TXT, or CSV files.');
+  }
+  const cleaned = base64Data.includes(',') ? base64Data.split(',')[1] : base64Data;
+  const buf = Buffer.from(cleaned, 'base64');
+  if (buf.length === 0 || buf.length > MAX_UPLOAD_BYTES) {
+    throw new Error('Upload failed. Keep files under 5 MB.');
+  }
