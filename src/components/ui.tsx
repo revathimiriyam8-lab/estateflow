@@ -220,3 +220,76 @@ export function EmptyState({
   title,
   description,
   actionLabel,
+  onAction,
+}: {
+  title: string;
+  description: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <div className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-8 text-center">
+      <h3 className="title-2 text-[var(--text-primary)]">{title}</h3>
+      <p className="body-6 text-[var(--text-secondary)] mt-2 max-w-md mx-auto">{description}</p>
+      {actionLabel && onAction && (
+        <div className="mt-4">
+          <Button variant="primary" size="sm" onClick={onAction}>
+            {actionLabel}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* Skeleton Loader shaped like table/cards */
+export function WorkspaceSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse" aria-label="Loading workspace data">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-24 rounded-[var(--radius-12)] border border-[var(--border-primary)] bg-[var(--surface-primary-subtle)]" />
+        ))}
+      </div>
+      <div className="h-72 rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary-subtle)]" />
+    </div>
+  );
+}
+
+/* Scroll Reveal wrapper using IntersectionObserver (B7) */
+export function ScrollReveal({
+  children,
+  className = '',
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const ref = React.useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.14 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={ref} className={`reveal-item ${visible ? 'is-visible' : ''} ${className}`}>
+      {children}
+    </div>
+  );
+}
