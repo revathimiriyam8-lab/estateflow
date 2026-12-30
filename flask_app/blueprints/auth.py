@@ -38,3 +38,43 @@ def register():
         user = {
             "id": new_id("user"),
             "name": name,
+            "email": email,
+            "role": "Property Manager",
+            "company": company,
+            "passwordHash": generate_password_hash(password),
+            "createdAt": now,
+            "updatedAt": now,
+        }
+        users.append(user)
+        write_json("users", users)
+        session["user_id"] = user["id"]
+        session["user_name"] = user["name"]
+        return redirect(url_for("portfolio.dashboard"))
+
+    return render_template("auth.html", mode="register")
+
+
+@auth_bp.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        users = read_json("users", [])
+        user = next((u for u in users if u.get("email", "").lower() == email and not u.get("isDemo")), None)
+        stored_hash = user.get("passwordHash", "") if user else ""
+
+        if not user or not stored_hash.startswith(("pbkdf2:", "scrypt:")) or not check_password_hash(stored_hash, password):
+            flash("Email or password did not match.", "danger")
+            return render_template("auth.html", mode="login")
+
+        session["user_id"] = user["id"]
+        session["user_name"] = user["name"]
+        return redirect(url_for("portfolio.dashboard"))
+
+    return render_template("auth.html", mode="login")
+
+
+@auth_bp.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return redirect(url_for("portfolio.landing"))
