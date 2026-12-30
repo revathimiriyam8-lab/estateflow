@@ -84,3 +84,88 @@ const NAV_GROUPS: Array<{
       { id: 'reports', label: 'Reports', icon: ChartBar },
       { id: 'settings', label: 'Settings', icon: Gear },
     ],
+  },
+];
+
+export function WorkspaceShell({
+  user,
+  dark,
+  onToggleTheme,
+  onUserUpdate,
+  onSignOut,
+}: {
+  user: SafeUser;
+  dark: boolean;
+  onToggleTheme: () => void;
+  onUserUpdate: (u: SafeUser) => void;
+  onSignOut: () => void;
+}) {
+  const [activeModule, setActiveModule] = useState<AppModule>('dashboard');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  const [dashboard, setDashboard] = useState<DashboardPayload | null>(null);
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [units, setUnits] = useState<Unit[]>([]);
+  const [tenants, setTenants] = useState<Tenant[]>([]);
+  const [leases, setLeases] = useState<Lease[]>([]);
+  const [rentRecords, setRentRecords] = useState<RentRecord[]>([]);
+  const [maintenance, setMaintenance] = useState<MaintenanceRequest[]>([]);
+  const [inspections, setInspections] = useState<Inspection[]>([]);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [documents, setDocuments] = useState<DocumentRecord[]>([]);
+  const [settings, setSettings] = useState<AppSettings | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  const notify = useCallback((type: 'success' | 'error', message: string) => {
+    setToast({ type, message });
+    window.setTimeout(() => {
+      setToast((prev) => (prev?.message === message ? null : prev));
+    }, 4500);
+  }, []);
+
+  const loadAll = useCallback(async () => {
+    try {
+      const [
+        dash,
+        props,
+        unt,
+        ten,
+        lse,
+        rnt,
+        mnt,
+        ins,
+        exp,
+        ven,
+        doc,
+        set,
+      ] = await Promise.all([
+        api.getDashboard(),
+        api.getProperties(),
+        api.getUnits(),
+        api.getTenants(),
+        api.getLeases(),
+        api.getRent(),
+        api.getMaintenance(),
+        api.getInspections(),
+        api.getExpenses(),
+        api.getVendors(),
+        api.getDocuments(),
+        api.getSettings(),
+      ]);
+      setDashboard(dash);
+      setProperties(props);
+      setUnits(unt);
+      setTenants(ten);
+      setLeases(lse);
+      setRentRecords(rnt);
+      setMaintenance(mnt);
+      setInspections(ins);
+      setExpenses(exp);
+      setVendors(ven);
+      setDocuments(doc);
