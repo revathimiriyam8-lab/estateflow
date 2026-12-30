@@ -325,3 +325,112 @@ export function SettingsView({
             <div>
               <label className={labelClass}>Role</label>
               <select className={inputClass} value={profile.role} onChange={(e) => setProfile({ ...profile, role: e.target.value as SafeUser['role'] })}>
+                <option value="Owner">Owner</option>
+                <option value="Property Manager">Property Manager</option>
+                <option value="Operations Lead">Operations Lead</option>
+              </select>
+            </div>
+          </div>
+          <Button type="submit" variant="primary" size="sm">Save profile</Button>
+        </form>
+      </section>
+
+      {/* Application Configuration */}
+      <section className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-6">
+        <h2 className="title-2 text-[var(--text-primary)]">Portfolio configuration</h2>
+        <form onSubmit={saveConfig} className="mt-4 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Portfolio name</label>
+              <input className={inputClass} value={config.portfolioName} onChange={(e) => setConfig({ ...config, portfolioName: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelClass}>Currency</label>
+              <select className={inputClass} value={config.currency} onChange={(e) => setConfig({ ...config, currency: e.target.value as AppSettings['currency'] })}>
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+                <option value="CAD">CAD ($)</option>
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Default rent due day</label>
+              <input type="number" min={1} max={28} className={inputClass} value={config.defaultPaymentDay} onChange={(e) => setConfig({ ...config, defaultPaymentDay: Number(e.target.value) })} />
+            </div>
+            <div>
+              <label className={labelClass}>Grace period (days)</label>
+              <input type="number" min={0} max={30} className={inputClass} value={config.lateFeeGraceDays} onChange={(e) => setConfig({ ...config, lateFeeGraceDays: Number(e.target.value) })} />
+            </div>
+          </div>
+          <label className="inline-flex items-center gap-2 body-6 text-[var(--text-secondary)]">
+            <input type="checkbox" checked={config.demoModeBanner} onChange={(e) => setConfig({ ...config, demoModeBanner: e.target.checked })} />
+            <span>Show demonstration ledger reminder banner</span>
+          </label>
+          <div>
+            <Button type="submit" variant="primary" size="sm">Save configuration</Button>
+          </div>
+        </form>
+      </section>
+
+      {/* Password Update */}
+      {!user.isDemo && (
+        <section className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-6">
+          <h2 className="title-2 text-[var(--text-primary)]">Change password</h2>
+          <form onSubmit={changePassword} className="mt-4 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className={labelClass}>Current password</label>
+                <input type="password" className={inputClass} value={passwords.currentPassword} onChange={(e) => setPasswords({ ...passwords, currentPassword: e.target.value })} required />
+              </div>
+              <div>
+                <label className={labelClass}>New password</label>
+                <input type="password" className={inputClass} value={passwords.newPassword} onChange={(e) => setPasswords({ ...passwords, newPassword: e.target.value })} required />
+              </div>
+            </div>
+            <Button type="submit" variant="secondary" size="sm">Update password</Button>
+          </form>
+        </section>
+      )}
+
+      {/* Local JSON Backups & Reset */}
+      <section className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="title-2 text-[var(--text-primary)]">Local JSON backups</h2>
+            <p className="caption-2 text-[var(--text-secondary)] mt-1">
+              Create rotating snapshots inside data/backups before bulk edits.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={createBackup}>Create backup</Button>
+            <Button variant="danger" size="sm" onClick={() => setResetModal(true)}>
+              <ArrowCounterClockwise size={14} />
+              <span>Reset demo data</span>
+            </Button>
+          </div>
+        </div>
+        <div className="divide-y divide-[var(--border-primary)] border-t border-[var(--border-primary)]">
+          {backups.length === 0 ? (
+            <p className="py-4 caption-2 text-[var(--text-tertiary)]">No manual backups created yet.</p>
+          ) : (
+            backups.slice(0, 6).map((b) => (
+              <div key={b.fileName} className="py-3 flex items-center justify-between gap-4 caption-2">
+                <span className="text-[var(--text-primary)] truncate">{b.fileName}</span>
+                <span className="text-[var(--text-tertiary)] tabular-nums shrink-0">
+                  {formatBytes(b.sizeBytes)} · {formatDate(b.createdAt)}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      <Modal open={resetModal} title="Reset demonstration dataset" description="EstateFlow will save a safety backup first, then restore the sample properties, units, tenants, leases, and maintenance records." onClose={() => setResetModal(false)}>
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={() => setResetModal(false)}>Cancel</Button>
+          <Button variant="danger" onClick={confirmReset}>Confirm reset</Button>
+        </div>
+      </Modal>
+    </div>
+  );
+}
