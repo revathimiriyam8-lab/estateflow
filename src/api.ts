@@ -154,3 +154,81 @@ export const api = {
     request<{ token: string; user: SafeUser }>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
   login: (body: { email: string; password: string }) =>
     request<{ token: string; user: SafeUser }>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  startDemo: () =>
+    request<{ token: string; user: SafeUser }>('/api/auth/demo', { method: 'POST' }),
+  logout: () => request<{ status: string }>('/api/auth/logout', { method: 'POST' }),
+  updateProfile: (body: Partial<SafeUser>) =>
+    request<{ user: SafeUser }>('/api/auth/profile', { method: 'PUT', body: JSON.stringify(body) }),
+  updatePassword: (body: { currentPassword: string; newPassword: string }) =>
+    request<{ status: string }>('/api/auth/password', { method: 'PUT', body: JSON.stringify(body) }),
+
+  getDashboard: () => request<DashboardPayload>('/api/dashboard'),
+  search: (q: string) => request<{ results: SearchResult[] }>(`/api/search?q=${encodeURIComponent(q)}`),
+
+  getProperties: () => request<Property[]>('/api/properties'),
+  createProperty: (body: Partial<Property>) =>
+    request<Property>('/api/properties', { method: 'POST', body: JSON.stringify(body) }),
+  updateProperty: (id: string, body: Partial<Property>) =>
+    request<Property>(`/api/properties/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }),
+  deleteProperty: (id: string) =>
+    request<{ deleted: string }>(`/api/properties/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  getUnits: () => request<Unit[]>('/api/units'),
+  createUnit: (body: Partial<Unit>) =>
+    request<Unit>('/api/units', { method: 'POST', body: JSON.stringify(body) }),
+  updateUnit: (id: string, body: Partial<Unit>) =>
+    request<Unit>(`/api/units/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }),
+  deleteUnit: (id: string) =>
+    request<{ deleted: string }>(`/api/units/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  getTenants: () => request<Tenant[]>('/api/tenants'),
+  createTenant: (body: Partial<Tenant>) =>
+    request<Tenant>('/api/tenants', { method: 'POST', body: JSON.stringify(body) }),
+  updateTenant: (id: string, body: Partial<Tenant>) =>
+    request<Tenant>(`/api/tenants/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }),
+  deleteTenant: (id: string) =>
+    request<{ deleted: string }>(`/api/tenants/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  getLeases: () => request<Lease[]>('/api/leases'),
+  createLease: (body: Partial<Lease>) =>
+    request<Lease>('/api/leases', { method: 'POST', body: JSON.stringify(body) }),
+  updateLease: (id: string, body: Partial<Lease>) =>
+    request<Lease>(`/api/leases/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }),
+  renewLease: (id: string, body: { months: number; monthlyRent: number }) =>
+    request<Lease>(`/api/leases/${encodeURIComponent(id)}/renew`, { method: 'POST', body: JSON.stringify(body) }),
+  deleteLease: (id: string) =>
+    request<{ deleted: string }>(`/api/leases/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  getRent: () => request<RentRecord[]>('/api/rent'),
+  createRent: (body: { leaseId: string; dueDate: string; amountDue: number; periodLabel: string; notes?: string }) =>
+    request<RentRecord>('/api/rent', { method: 'POST', body: JSON.stringify(body) }),
+  recordPayment: (id: string, body: { amount: number; paidDate: string; method: string; reference?: string; note?: string }) =>
+    request<RentRecord>(`/api/rent/${encodeURIComponent(id)}/record-payment`, { method: 'POST', body: JSON.stringify(body) }),
+  deleteRent: (id: string) =>
+    request<{ deleted: string }>(`/api/rent/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  getMaintenance: () => request<MaintenanceRequest[]>('/api/maintenance'),
+  createMaintenance: (body: Partial<MaintenanceRequest>) =>
+    request<MaintenanceRequest>('/api/maintenance', { method: 'POST', body: JSON.stringify(body) }),
+  updateMaintenance: (id: string, body: Partial<MaintenanceRequest>) =>
+    request<MaintenanceRequest>(`/api/maintenance/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }),
+  transitionMaintenance: (id: string, body: { status: MaintenanceStatus; note: string; actualCost?: number }) =>
+    request<MaintenanceRequest>(`/api/maintenance/${encodeURIComponent(id)}/transition`, { method: 'POST', body: JSON.stringify(body) }),
+  deleteMaintenance: (id: string) =>
+    request<{ deleted: string }>(`/api/maintenance/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  getInspections: () => request<Inspection[]>('/api/inspections'),
+  createInspection: (body: Partial<Inspection>) =>
+    request<Inspection>('/api/inspections', { method: 'POST', body: JSON.stringify(body) }),
+  updateInspection: (id: string, body: Partial<Inspection>) =>
+    request<Inspection>(`/api/inspections/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }),
+  deleteInspection: (id: string) =>
+    request<{ deleted: string }>(`/api/inspections/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  getExpenses: () => request<Expense[]>('/api/expenses'),
+  createExpense: (body: Partial<Expense>) =>
+    request<Expense>('/api/expenses', { method: 'POST', body: JSON.stringify(body) }),
+  deleteExpense: (id: string) =>
+    request<{ deleted: string }>(`/api/expenses/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  getVendors: () => request<Vendor[]>('/api/vendors'),
