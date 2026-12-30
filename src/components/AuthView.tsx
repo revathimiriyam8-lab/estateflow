@@ -58,3 +58,63 @@ export function AuthView({
     } finally {
       setSubmitting(false);
     }
+  };
+
+  return (
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+      {/* Left Architectural Panel */}
+      <div className="hidden lg:flex lg:col-span-6 relative overflow-hidden border-r border-[var(--border-primary)] bg-[var(--surface-primary)]">
+        <PropertyImage
+          src="/src/assets/images/property_alder_commons_1798433304001.jpg"
+          alt="Alder Row Commons streetfront building with copper framed windows"
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col justify-end p-12 text-[#faf8f4]">
+          <p className="heading-3 max-w-[440px]">
+            Every property
+            <br />
+            One clear view
+          </p>
+          <p className="body-6 mt-4 max-w-[420px] text-[#ede5d8]">
+            Local JSON storage with scrypt password protection, linked lease occupancy, simulated rent ledgers, and printable portfolio reports.
+          </p>
+        </div>
+      </div>
+
+      {/* Right Auth Form */}
+      <div className="lg:col-span-6 flex flex-col justify-between p-6 md:p-12">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-2 title-4 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+          >
+            <ArrowLeft size={16} />
+            <span>Back to overview</span>
+          </button>
+          <EstateFlowMark compact />
+        </div>
+
+        <div className="w-full max-w-[420px] mx-auto my-12">
+          <h1 className="heading-4 text-[var(--text-primary)]">
+            {mode === 'login' ? 'Sign in to EstateFlow' : 'Create your operator account'}
+          </h1>
+          <p className="body-6 text-[var(--text-secondary)] mt-2">
+            {mode === 'login'
+              ? 'Access your properties, units, leases, and maintenance records.'
+              : 'Set up a local account protected with salted scrypt password hashing.'}
+          </p>
+
+          <form onSubmit={handleSubmit} className="mt-8 space-y-4" noValidate>
+            {mode === 'register' && (
+              <>
+                <div>
+                  <label htmlFor="auth-name" className={labelClass}>
+                    Full name
+                  </label>
+                  <input
+                    id="auth-name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Claire Takahashi"
