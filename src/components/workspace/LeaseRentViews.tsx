@@ -88,3 +88,93 @@ export function LeasesView({
     try {
       await api.updateLease(lease.id, { status: 'Terminated' });
       onNotify('success', `${lease.leaseCode} marked Terminated and unit availability updated.`);
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not update lease.');
+    }
+  };
+
+  const handleDelete = async (lease: Lease) => {
+    try {
+      await api.deleteLease(lease.id);
+      onNotify('success', `Removed ${lease.leaseCode}.`);
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not delete lease.');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="heading-4 text-[var(--text-primary)]">Lease management</h1>
+          <p className="body-6 text-[var(--text-secondary)] mt-1">
+            Track agreements, terms, renewal dates, and automatic unit occupancy syncing.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => api.downloadCsv('leases').catch((e) => onNotify('error', e.message))}>
+            <DownloadSimple size={16} />
+            <span>Export CSV</span>
+          </Button>
+          <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+            <Plus size={16} />
+            <span>New lease</span>
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1 p-1 rounded-[var(--radius-8)] bg-[var(--surface-secondary)] w-fit flex-wrap">
+        {['All', 'Active', 'Pending Renewal', 'Draft', 'Expired', 'Terminated'].map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => setStatusFilter(s)}
+            className={`px-3 py-1.5 rounded-[var(--radius-6)] caption-3 cursor-pointer ${
+              statusFilter === s ? 'bg-[var(--surface-primary)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
+            }`}
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+
+      <div className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] overflow-x-auto">
+        <table className="w-full text-left border-collapse min-w-[820px]">
+          <thead>
+            <tr className="border-b border-[var(--border-primary)] caption-4 text-[var(--text-tertiary)]">
+              <th className="py-3 px-4 font-medium">Lease</th>
+              <th className="py-3 px-4 font-medium">Property / Unit</th>
+              <th className="py-3 px-4 font-medium">Tenant</th>
+              <th className="py-3 px-4 font-medium">Term</th>
+              <th className="py-3 px-4 font-medium text-right">Monthly rent</th>
+              <th className="py-3 px-4 font-medium">Status</th>
+              <th className="py-3 px-4 font-medium text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--border-primary)] body-6">
+            {filtered.map((l) => (
+              <tr key={l.id} className="hover:bg-[var(--surface-primary-subtle)] transition-colors">
+                <td className="py-3 px-4">
+                  <p className="font-semibold text-[var(--text-primary)] tabular-nums">{l.leaseCode}</p>
+                  <p className="caption-5 text-[var(--text-tertiary)]">{l.renewalCount} renewal{l.renewalCount === 1 ? '' : 's'}</p>
+                </td>
+                <td className="py-3 px-4 text-[var(--text-secondary)]">
+                  {propMap.get(l.propertyId) || '—'} · Unit {unitMap.get(l.unitId)?.unitNumber || '—'}
+                </td>
+                <td className="py-3 px-4 text-[var(--text-primary)]">{tenantMap.get(l.tenantId) || '—'}</td>
+                <td className="py-3 px-4 text-[var(--text-secondary)] tabular-nums">
+                  {formatDate(l.startDate)} – {formatDate(l.endDate)}
+                </td>
+                <td className="py-3 px-4 text-right font-medium text-[var(--text-primary)] tabular-nums">
+                  {formatCurrency(l.monthlyRent, settings.currency)}
+                </td>
+                <td className="py-3 px-4"><StatusLabel value={l.status} /></td>
+                <td className="py-3 px-4 text-right">
+                  <div className="inline-flex items-center gap-1">
+                    {(l.status === 'Active' || l.status === 'Pending Renewal') && (
+                      <>
+                        <Button
+                          variant="secondary"
+                          size="sm"
