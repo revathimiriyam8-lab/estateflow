@@ -169,3 +169,88 @@ export function WorkspaceShell({
       setExpenses(exp);
       setVendors(ven);
       setDocuments(doc);
+      setSettings(set);
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Could not load workspace records.');
+    } finally {
+      setLoading(false);
+    }
+  }, [notify]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      setSearchResults([]);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      api
+        .search(trimmed)
+        .then((res) => setSearchResults(res.results))
+        .catch(() => setSearchResults([]));
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  const handleSignOut = async () => {
+    try {
+      await api.logout();
+    } catch {
+      // Clear local session regardless.
+    }
+    setAuthToken(null);
+    onSignOut();
+  };
+
+  const navigate = (mod: AppModule) => {
+    setActiveModule(mod);
+    setMobileNavOpen(false);
+    setSearchOpen(false);
+    setSearchQuery('');
+  };
+
+  const currentLabel =
+    NAV_GROUPS.flatMap((g) => g.items).find((i) => i.id === activeModule)?.label || 'Dashboard';
+
+  const sidebarContent = (
+    <div className="flex flex-col h-full">
+      <div className="px-5 py-5 border-b border-[var(--border-primary)] flex items-center justify-between">
+        <EstateFlowMark compact />
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen(false)}
+          aria-label="Close sidebar"
+          className="lg:hidden p-1.5 rounded-[var(--radius-8)] text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] cursor-pointer"
+        >
+          <X size={18} />
+        </button>
+      </div>
+
+      <nav aria-label="Workspace modules" className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label}>
+            <p className="px-3 mb-2 caption-4 text-[var(--text-tertiary)]">{group.label}</p>
+            <div className="space-y-1">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = activeModule === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigate(item.id)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-[var(--radius-8)] body-5 transition-colors duration-200 cursor-pointer ${
+                      active
+                        ? 'bg-[var(--surface-secondary)] text-[var(--text-primary)] font-semibold'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--surface-primary-subtle)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <Icon size={18} />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
