@@ -425,3 +425,88 @@ export function WorkspaceShell({
               units={units}
               properties={properties}
               onRefresh={loadAll}
+              onNotify={notify}
+            />
+          ) : activeModule === 'leases' ? (
+            <LeasesView
+              leases={leases}
+              properties={properties}
+              units={units}
+              tenants={tenants}
+              settings={settings}
+              onRefresh={loadAll}
+              onNotify={notify}
+            />
+          ) : activeModule === 'rent' ? (
+            <RentView
+              rentRecords={rentRecords}
+              leases={leases}
+              properties={properties}
+              units={units}
+              tenants={tenants}
+              settings={settings}
+              onRefresh={loadAll}
+              onNotify={notify}
+            />
+          ) : activeModule === 'maintenance' ? (
+            <MaintenanceView
+              maintenance={maintenance}
+              properties={properties}
+              units={units}
+              vendors={vendors}
+              settings={settings}
+              onRefresh={loadAll}
+              onNotify={notify}
+            />
+          ) : activeModule === 'inspections' ? (
+            <InspectionsView
+              inspections={inspections}
+              properties={properties}
+              units={units}
+              onRefresh={loadAll}
+              onNotify={notify}
+            />
+          ) : activeModule === 'expenses' ? (
+            <ExpensesView
+              expenses={expenses}
+              properties={properties}
+              maintenance={maintenance}
+              vendors={vendors}
+              settings={settings}
+              onRefresh={loadAll}
+              onNotify={notify}
+            />
+          ) : activeModule === 'vendors' ? (
+            <VendorsView
+              vendors={vendors}
+              settings={settings}
+              onRefresh={loadAll}
+              onNotify={notify}
+            />
+          ) : activeModule === 'documents' ? (
+            <DocumentsView
+              documents={documents}
+              properties={properties}
+              onRefresh={loadAll}
+              onNotify={notify}
+            />
+          ) : activeModule === 'reports' ? (
+            <ReportsView settings={settings} onNotify={notify} />
+          ) : (
+            <SettingsView
+              user={user}
+              settings={settings}
+              dark={dark}
+              onToggleTheme={onToggleTheme}
+              onUserUpdate={onUserUpdate}
+              onRefresh={loadAll}
+              onNotify={notify}
+            />
+          )}
+        </main>
+      </div>
+
+      <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
+    </div>
+  );
+}
