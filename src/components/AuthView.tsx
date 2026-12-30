@@ -118,3 +118,63 @@ export function AuthView({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Claire Takahashi"
+                    className={inputClass}
+                    required
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="auth-company" className={labelClass}>
+                      Organization
+                    </label>
+                    <input
+                      id="auth-company"
+                      type="text"
+                      value={company}
+                      onChange={(e) => setCompany(e.target.value)}
+                      placeholder="Westover Holdings"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="auth-role" className={labelClass}>
+                      Role
+                    </label>
+                    <select
+                      id="auth-role"
+                      value={role}
+                      onChange={(e) => setRole(e.target.value as typeof role)}
+                      className={inputClass}
+                    >
+                      <option value="Property Manager">Property Manager</option>
+                      <option value="Owner">Owner</option>
+                      <option value="Operations Lead">Operations Lead</option>
+                    </select>
+                  </div>
+                </div>
+              </>
+            )}
+
+            <div>
+              <label htmlFor="auth-email" className={labelClass}>
+                Email address
+              </label>
+              <input
+                id="auth-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@company.com"
+                className={inputClass}
+                autoComplete="email"
+                required
+              />
+            </div>
+
+            <div>
+              <label htmlFor="auth-password" className={labelClass}>
+                Password
+              </label>
+              <input
+                id="auth-password"
+                type="password"
