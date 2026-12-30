@@ -67,3 +67,72 @@ export function readJson<T>(collection: CollectionKey, fallback: T): T {
   const target = getFilePath(collection);
   if (!fs.existsSync(target)) {
     return fallback;
+  }
+  try {
+    const raw = fs.readFileSync(target, 'utf8');
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export function initializeStore(): void {
+  ensureDirs();
+  const seed = buildSeedDataset();
+
+  if (!fs.existsSync(getFilePath('users'))) writeJson<UserRecord[]>('users', []);
+  if (!fs.existsSync(getFilePath('properties'))) writeJson<Property[]>('properties', seed.properties);
+  if (!fs.existsSync(getFilePath('units'))) writeJson<Unit[]>('units', seed.units);
+  if (!fs.existsSync(getFilePath('tenants'))) writeJson<Tenant[]>('tenants', seed.tenants);
+  if (!fs.existsSync(getFilePath('leases'))) writeJson<Lease[]>('leases', seed.leases);
+  if (!fs.existsSync(getFilePath('rentRecords'))) writeJson<RentRecord[]>('rentRecords', seed.rentRecords);
+  if (!fs.existsSync(getFilePath('maintenance'))) writeJson<MaintenanceRequest[]>('maintenance', seed.maintenance);
+  if (!fs.existsSync(getFilePath('inspections'))) writeJson<Inspection[]>('inspections', seed.inspections);
+  if (!fs.existsSync(getFilePath('expenses'))) writeJson<Expense[]>('expenses', seed.expenses);
+  if (!fs.existsSync(getFilePath('vendors'))) writeJson<Vendor[]>('vendors', seed.vendors);
+  if (!fs.existsSync(getFilePath('documents'))) writeJson<DocumentRecord[]>('documents', seed.documents);
+  if (!fs.existsSync(getFilePath('settings'))) writeJson<AppSettings>('settings', seed.settings);
+}
+
+export function resetPortfolioToSeed(): void {
+  createBackup('pre_reset');
+  const seed = buildSeedDataset();
+  writeJson('properties', seed.properties);
+  writeJson('units', seed.units);
+  writeJson('tenants', seed.tenants);
+  writeJson('leases', seed.leases);
+  writeJson('rentRecords', seed.rentRecords);
+  writeJson('maintenance', seed.maintenance);
+  writeJson('inspections', seed.inspections);
+  writeJson('expenses', seed.expenses);
+  writeJson('vendors', seed.vendors);
+  writeJson('documents', seed.documents);
+  writeJson('settings', seed.settings);
+}
+
+export function createBackup(label = 'manual'): BackupMeta {
+  ensureDirs();
+  const safeLabel = label.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 24) || 'manual';
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const fileName = `estateflow-backup-${safeLabel}-${stamp}.json`;
+  const target = path.resolve(BACKUPS_DIR, fileName);
+  if (!target.startsWith(BACKUPS_DIR + path.sep)) {
+    throw new Error('Invalid backup target');
+  }
+
+  const snapshot = {
+    createdAt: new Date().toISOString(),
+    properties: readJson<Property[]>('properties', []),
+    units: readJson<Unit[]>('units', []),
+    tenants: readJson<Tenant[]>('tenants', []),
+    leases: readJson<Lease[]>('leases', []),
+    rentRecords: readJson<RentRecord[]>('rentRecords', []),
+    maintenance: readJson<MaintenanceRequest[]>('maintenance', []),
+    inspections: readJson<Inspection[]>('inspections', []),
+    expenses: readJson<Expense[]>('expenses', []),
+    vendors: readJson<Vendor[]>('vendors', []),
+    documents: readJson<DocumentRecord[]>('documents', []),
+    settings: readJson<AppSettings>('settings', buildSeedDataset().settings),
+  };
+
+  const payload = JSON.stringify(snapshot, null, 2);
