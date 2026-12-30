@@ -373,3 +373,97 @@ export function LandingPage({
                     <div className="overflow-hidden rounded-[var(--radius-8)] bg-[var(--surface-secondary)]">
                       <PropertyImage
                         src={prop.imageUrl}
+                        alt={`${prop.name} architectural view in ${prop.city}`}
+                        className="w-full aspect-[4/3] object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02]"
+                      />
+                    </div>
+                    <div className="p-4 flex flex-col flex-1">
+                      <p className="caption-4 text-[var(--text-tertiary)] tabular-nums">
+                        {prop.category} · {prop.city}, {prop.region} · Built {prop.yearBuilt}
+                      </p>
+                      <h3 className="heading-6 text-[var(--text-primary)] mt-2">{prop.name}</h3>
+                      <p className="body-6 text-[var(--text-secondary)] mt-2 flex-1">
+                        {prop.description}
+                      </p>
+                      <div className="mt-4 pt-4 border-t border-[var(--border-primary)] flex items-center justify-between caption-3 text-[var(--text-secondary)] tabular-nums">
+                        <span>{prop.occupiedCount} of {prop.unitCount} units occupied</span>
+                        <span>{prop.totalSqFt.toLocaleString()} sq ft</span>
+                      </div>
+                    </div>
+                  </article>
+                </ScrollReveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Core Capabilities / Benefits (Asymmetric editorial numbered grid) */}
+        <section id="capabilities" className="py-16 md:py-24 px-6 border-t border-[var(--border-primary)] bg-[var(--surface-primary-subtle)]">
+          <div className="max-w-[1200px] mx-auto">
+            <ScrollReveal>
+              <div className="max-w-[680px]">
+                <h2 className="heading-3 text-[var(--text-primary)]">
+                  Thirteen connected modules built for daily property operations
+                </h2>
+                <p className="body-3 text-[var(--text-secondary)] mt-3">
+                  Every workflow runs against structured local JSON records with validation, relationship checks, global search, and CSV exports.
+                </p>
+              </div>
+            </ScrollReveal>
+
+            <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+              <ScrollReveal className="md:col-span-2">
+                <div className="h-full rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-8 flex flex-col justify-between">
+                  <div>
+                    <p className="caption-3 text-[var(--text-accent)]">01. Portfolio and unit hierarchy</p>
+                    <h3 className="heading-5 text-[var(--text-primary)] mt-3">
+                      Configure wings, floors, layouts, and asking rents without spreadsheet drift
+                    </h3>
+                    <p className="body-6 text-[var(--text-secondary)] mt-3 max-w-[540px]">
+                      Each building keeps its own unit roster, square footage, security deposit schedule, and real availability status synchronized automatically whenever a lease starts, renews, or closes.
+                    </p>
+                  </div>
+                  <p className="caption-2 text-[var(--text-tertiary)] mt-8 tabular-nums">
+                    Supports Residential, Commercial, and Mixed Use assets
+                  </p>
+                </div>
+              </ScrollReveal>
+
+              <ScrollReveal>
+                <div className="h-full rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-8">
+                  <p className="caption-3 text-[var(--text-accent)]">02. Simulated rent ledger</p>
+                  <h3 className="title-1 text-[var(--text-primary)] mt-3">
+                    Clear balances without real charges
+                  </h3>
+                  <p className="body-6 text-[var(--text-secondary)] mt-3">
+                    Record scheduled, partial, paid, and overdue rent entries with payment history notes. Every entry is clearly flagged as a local demonstration record.
+                  </p>
+                </div>
+              </ScrollReveal>
+
+              <ScrollReveal>
+                <div className="h-full rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-8">
+                  <p className="caption-3 text-[var(--text-accent)]">03. Maintenance history</p>
+                  <h3 className="title-1 text-[var(--text-primary)] mt-3">
+                    Traceable status transitions
+                  </h3>
+                  <p className="body-6 text-[var(--text-secondary)] mt-3">
+                    Move requests from Open through In Progress, Awaiting Parts, Completed, and Closed with timestamped notes, vendor assignments, and cost tracking.
+                  </p>
+                </div>
+              </ScrollReveal>
+
+              <ScrollReveal className="md:col-span-2">
+                <div className="h-full rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-8">
+                  <p className="caption-3 text-[var(--text-accent)]">04. Inspections, vendors, documents, and reporting</p>
+                  <h3 className="heading-5 text-[var(--text-primary)] mt-3">
+                    Keep walkthrough photos, contractor insurance dates, and expense totals in one printable report
+                  </h3>
+                  <p className="body-6 text-[var(--text-secondary)] mt-3 max-w-[560px]">
+                    Store local PDFs and inspection images safely in the Document Vault, link maintenance bills directly to open tickets, and export CSV files or print formatted portfolio summaries whenever you review operations.
+                  </p>
+                </div>
+              </ScrollReveal>
+            </div>
+          </div>
+        </section>
