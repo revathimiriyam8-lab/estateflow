@@ -750,3 +750,97 @@ export function VendorsView({
         <div>
           <h1 className="heading-4 text-[var(--text-primary)]">Vendor directory</h1>
           <p className="body-6 text-[var(--text-secondary)] mt-1">
+            Contractors, service specialists, hourly rates, and insurance renewal dates.
+          </p>
+        </div>
+        <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+          <Plus size={16} />
+          <span>Add vendor</span>
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {vendors.map((v) => (
+          <article key={v.id} className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-5 flex flex-col justify-between gap-4">
+            <div>
+              <div className="flex items-start justify-between gap-2">
+                <p className="caption-4 text-[var(--text-accent)]">{v.specialty}</p>
+                {v.preferred && <StatusLabel value="Preferred" />}
+              </div>
+              <h2 className="title-2 text-[var(--text-primary)] mt-1">{v.companyName}</h2>
+              <p className="body-6 text-[var(--text-secondary)] mt-1">{v.contactName} · {v.city}</p>
+              <div className="mt-3 space-y-1 caption-2 text-[var(--text-tertiary)]">
+                <p>{v.email}</p>
+                <p>{v.phone}</p>
+              </div>
+            </div>
+            <div className="pt-3 border-t border-[var(--border-primary)] flex items-center justify-between caption-4 text-[var(--text-secondary)] tabular-nums">
+              <span>{formatCurrency(v.hourlyRate, settings.currency)}/hr</span>
+              <span>Insured until {formatDate(v.insuranceExpiry)}</span>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <Modal open={createOpen} title="Add contractor or vendor" onClose={() => setCreateOpen(false)}>
+        <form onSubmit={handleCreate} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Company name</label>
+              <input className={inputClass} value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} required />
+            </div>
+            <div>
+              <label className={labelClass}>Specialty</label>
+              <select className={inputClass} value={form.specialty} onChange={(e) => setForm({ ...form, specialty: e.target.value as Vendor['specialty'] })}>
+                <option value="Plumbing">Plumbing</option>
+                <option value="Electrical">Electrical</option>
+                <option value="HVAC">HVAC</option>
+                <option value="Landscaping">Landscaping</option>
+                <option value="General Contracting">General Contracting</option>
+                <option value="Roofing">Roofing</option>
+                <option value="Cleaning">Cleaning</option>
+                <option value="Safety Systems">Safety Systems</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Contact name</label>
+              <input className={inputClass} value={form.contactName} onChange={(e) => setForm({ ...form, contactName: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelClass}>City</label>
+              <input className={inputClass} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Email</label>
+              <input type="email" className={inputClass} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+            </div>
+            <div>
+              <label className={labelClass}>Phone</label>
+              <input className={inputClass} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Hourly rate</label>
+              <input type="number" className={inputClass} value={form.hourlyRate} onChange={(e) => setForm({ ...form, hourlyRate: Number(e.target.value) })} />
+            </div>
+            <div>
+              <label className={labelClass}>Insurance expiry</label>
+              <input type="date" className={inputClass} value={form.insuranceExpiry} onChange={(e) => setForm({ ...form, insuranceExpiry: e.target.value })} />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="primary">Save vendor</Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
+
+/* ============================================================
