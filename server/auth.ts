@@ -41,3 +41,45 @@ export function issueToken(userId: string): string {
     })
   ).toString('base64url');
   const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+export function revokeToken(token: string): void {
+  revokedTokens.add(token);
+}
+
+export function verifyToken(token: string): { sub: string } | null {
+  if (!token || revokedTokens.has(token)) {
+    return null;
+  }
+  const parts = token.split('.');
+  if (parts.length !== 2) {
+    return null;
+  }
+  const [payload, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+    return null;
+  }
+  try {
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      sub?: string;
+      exp?: number;
+    };
+    if (!decoded.sub || typeof decoded.exp !== 'number' || decoded.exp < Date.now()) {
+      return null;
+    }
+    return { sub: decoded.sub };
+  } catch {
+    return null;
+  }
+}
+
+export function ensureDemoUser(): UserRecord {
+  const users = readUsers();
+  const existing = users.find((u) => u.id === 'user-demo-portfolio');
+  if (existing) {
+    return existing;
+  }
