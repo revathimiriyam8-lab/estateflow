@@ -186,3 +186,97 @@ export function MaintenanceView({
                 <StatusLabel value={req.priority} />
                 <p className="mt-1"><StatusLabel value={req.status} /></p>
               </div>
+              <Button variant="secondary" size="sm" onClick={() => openDetail(req)}>
+                Update & history
+              </Button>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <Modal open={createOpen} title="Log maintenance request" onClose={() => setCreateOpen(false)}>
+        <form onSubmit={handleCreate} className="space-y-4">
+          <div>
+            <label className={labelClass}>Request title</label>
+            <input className={inputClass} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Inspect exterior drain spout" required />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Property</label>
+              <select className={inputClass} value={form.propertyId} onChange={(e) => setForm({ ...form, propertyId: e.target.value, unitId: '' })}>
+                {properties.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Unit (optional)</label>
+              <select className={inputClass} value={form.unitId} onChange={(e) => setForm({ ...form, unitId: e.target.value })}>
+                <option value="">Common area</option>
+                {units.filter((u) => u.propertyId === form.propertyId).map((u) => (
+                  <option key={u.id} value={u.id}>Unit {u.unitNumber}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <label className={labelClass}>Category</label>
+              <select className={inputClass} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as MaintenanceRequest['category'] })}>
+                {settings.maintenanceCategories.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Priority</label>
+              <select className={inputClass} value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value as MaintenancePriority })}>
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+                <option value="Urgent">Urgent</option>
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Est. cost</label>
+              <input type="number" className={inputClass} value={form.estimatedCost} onChange={(e) => setForm({ ...form, estimatedCost: Number(e.target.value) })} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Assign vendor</label>
+              <select className={inputClass} value={form.vendorId} onChange={(e) => setForm({ ...form, vendorId: e.target.value })}>
+                <option value="">Unassigned</option>
+                {vendors.map((v) => (
+                  <option key={v.id} value={v.id}>{v.companyName}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Scheduled date</label>
+              <input type="date" className={inputClass} value={form.scheduledDate} onChange={(e) => setForm({ ...form, scheduledDate: e.target.value })} />
+            </div>
+          </div>
+          <div>
+            <label className={labelClass}>Description</label>
+            <textarea rows={3} className={inputClass} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="primary">Create request</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={detailTarget !== null} title={detailTarget ? `${detailTarget.ticketCode} · Status & history` : ''} onClose={() => setDetailTarget(null)}>
+        {detailTarget && (
+          <div className="space-y-6">
+            <div>
+              <p className="title-3 text-[var(--text-primary)]">{detailTarget.title}</p>
+              <p className="body-6 text-[var(--text-secondary)] mt-1">{detailTarget.description}</p>
+            </div>
+            <form onSubmit={handleTransition} className="space-y-4 pt-4 border-t border-[var(--border-primary)]">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className={labelClass}>Move status to</label>
+                  <select className={inputClass} value={nextStatus} onChange={(e) => setNextStatus(e.target.value as MaintenanceStatus)}>
