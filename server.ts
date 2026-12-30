@@ -1591,3 +1591,162 @@ app.get('/api/reports/summary', requireAuth, (_req, res) => {
       rentDue,
       rentCollected,
       totalExpenses,
+      netOperating: Math.round((rentCollected - totalExpenses) * 100) / 100,
+      openTickets,
+    };
+  });
+
+  const expenseByCategoryMap = new Map<string, number>();
+  for (const e of expenses) {
+    expenseByCategoryMap.set(e.category, (expenseByCategoryMap.get(e.category) || 0) + e.amount);
+  }
+  const expenseByCategory = Array.from(expenseByCategoryMap.entries())
+    .map(([category, amount]) => ({ category, amount: Math.round(amount * 100) / 100 }))
+    .sort((a, b) => b.amount - a.amount);
+
+  const maintenanceByStatusMap = new Map<string, number>();
+  for (const m of maintenance) {
+    maintenanceByStatusMap.set(m.status, (maintenanceByStatusMap.get(m.status) || 0) + 1);
+  }
+  const maintenanceByStatus = Array.from(maintenanceByStatusMap.entries()).map(([status, count]) => ({
+    status,
+    count,
+  }));
+
+  res.json({
+    propertyFinancials,
+    expenseByCategory,
+    maintenanceByStatus,
+    totals: {
+      totalRentDue: rentRecords.reduce((s, r) => s + r.amountDue, 0),
+      totalRentCollected: rentRecords.reduce((s, r) => s + r.amountPaid, 0),
+      totalExpenses: Math.round(expenses.reduce((s, e) => s + e.amount, 0) * 100) / 100,
+      totalActiveLeases: leases.filter((l) => l.status === 'Active' || l.status === 'Pending Renewal').length,
+      totalUnits: units.length,
+      occupiedUnits: units.filter((u) => u.status === 'Occupied').length,
+    },
+  });
+});
+
+app.get('/api/export/:entity', requireAuth, (req, res) => {
+  const entity = String(req.params.entity).toLowerCase();
+  const propMap = new Map(readProperties().map((p) => [p.id, p.name]));
+  const unitMap = new Map(readUnits().map((u) => [u.id, u.unitNumber]));
+  const tenantMap = new Map(readTenants().map((t) => [t.id, t.fullName]));
+
+  let csv = '';
+  let fileName = `estateflow-${entity}.csv`;
+
+  if (entity === 'properties.csv' || entity === 'properties') {
+    csv = toCsv(
+      ['Code', 'Name', 'Category', 'Status', 'Address', 'City', 'Region', 'Floors', 'SqFt', 'Year Built', 'Manager'],
+      readProperties().map((p) => [p.code, p.name, p.category, p.status, p.address, p.city, p.region, p.floors, p.totalSqFt, p.yearBuilt, p.managerName])
+    );
+    fileName = 'estateflow-properties.csv';
+  } else if (entity === 'units.csv' || entity === 'units') {
+    csv = toCsv(
+      ['Property', 'Building', 'Floor', 'Unit', 'Layout', 'Beds', 'Baths', 'SqFt', 'Monthly Rent', 'Deposit', 'Status'],
+      readUnits().map((u) => [propMap.get(u.propertyId) || u.propertyId, u.building, u.floor, u.unitNumber, u.layout, u.bedrooms, u.bathrooms, u.sizeSqFt, u.monthlyRent, u.depositAmount, u.status])
+    );
+    fileName = 'estateflow-units.csv';
+  } else if (entity === 'rent.csv' || entity === 'rent') {
+    csv = toCsv(
+      ['Period', 'Due Date', 'Property', 'Unit', 'Tenant', 'Amount Due', 'Amount Paid', 'Status', 'Simulated Record'],
+      readRentRecords().map((r) => [r.periodLabel, r.dueDate, propMap.get(r.propertyId) || r.propertyId, unitMap.get(r.unitId) || r.unitId, tenantMap.get(r.tenantId) || r.tenantId, r.amountDue, r.amountPaid, r.status, 'Yes'])
+    );
+    fileName = 'estateflow-rent-ledger.csv';
+  } else if (entity === 'expenses.csv' || entity === 'expenses') {
+    csv = toCsv(
+      ['Date', 'Property', 'Category', 'Title', 'Amount', 'Reference', 'Recurring'],
+      readExpenses().map((e) => [e.expenseDate, propMap.get(e.propertyId) || e.propertyId, e.category, e.title, e.amount, e.paymentReference, e.recurring ? 'Yes' : 'No'])
+    );
+    fileName = 'estateflow-expenses.csv';
+  } else if (entity === 'maintenance.csv' || entity === 'maintenance') {
+    csv = toCsv(
+      ['Ticket', 'Property', 'Unit', 'Title', 'Category', 'Priority', 'Status', 'Scheduled Date', 'Estimated Cost', 'Actual Cost'],
+      readMaintenance().map((m) => [m.ticketCode, propMap.get(m.propertyId) || m.propertyId, m.unitId ? unitMap.get(m.unitId) || m.unitId : 'Common Area', m.title, m.category, m.priority, m.status, m.scheduledDate, m.estimatedCost, m.actualCost])
+    );
+    fileName = 'estateflow-maintenance.csv';
+  } else if (entity === 'leases.csv' || entity === 'leases') {
+    csv = toCsv(
+      ['Lease Code', 'Property', 'Unit', 'Tenant', 'Start Date', 'End Date', 'Monthly Rent', 'Deposit', 'Status', 'Renewals'],
+      readLeases().map((l) => [l.leaseCode, propMap.get(l.propertyId) || l.propertyId, unitMap.get(l.unitId) || l.unitId, tenantMap.get(l.tenantId) || l.tenantId, l.startDate, l.endDate, l.monthlyRent, l.securityDeposit, l.status, l.renewalCount])
+    );
+    fileName = 'estateflow-leases.csv';
+  } else {
+    res.status(404).json({ error: 'Unknown export dataset.' });
+    return;
+  }
+
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+  res.send(csv);
+});
+
+app.get('/api/settings', requireAuth, (_req, res) => {
+  res.json(readSettings());
+});
+
+app.put('/api/settings', requireAuth, (req, res) => {
+  const current = readSettings();
+  const next: AppSettings = {
+    ...current,
+    portfolioName: cleanString(req.body?.portfolioName, 100) || current.portfolioName,
+    currency: ['USD', 'EUR', 'GBP', 'CAD'].includes(req.body?.currency) ? req.body.currency : current.currency,
+    fiscalYearStart: cleanString(req.body?.fiscalYearStart, 20) || current.fiscalYearStart,
+    defaultPaymentDay: req.body?.defaultPaymentDay !== undefined ? Math.max(1, Math.min(28, Math.round(asNumber(req.body.defaultPaymentDay, current.defaultPaymentDay)))) : current.defaultPaymentDay,
+    lateFeeGraceDays: req.body?.lateFeeGraceDays !== undefined ? Math.max(0, Math.min(30, Math.round(asNumber(req.body.lateFeeGraceDays, current.lateFeeGraceDays)))) : current.lateFeeGraceDays,
+    propertyCategories: Array.isArray(req.body?.propertyCategories) ? req.body.propertyCategories.map((c: unknown) => cleanString(c, 40)).filter(Boolean).slice(0, 12) : current.propertyCategories,
+    maintenanceCategories: Array.isArray(req.body?.maintenanceCategories) ? req.body.maintenanceCategories.map((c: unknown) => cleanString(c, 40)).filter(Boolean).slice(0, 16) : current.maintenanceCategories,
+    expenseCategories: Array.isArray(req.body?.expenseCategories) ? req.body.expenseCategories.map((c: unknown) => cleanString(c, 40)).filter(Boolean).slice(0, 16) : current.expenseCategories,
+    demoModeBanner: req.body?.demoModeBanner !== undefined ? Boolean(req.body.demoModeBanner) : current.demoModeBanner,
+    dateFormat: ['MMM D, YYYY', 'YYYY-MM-DD', 'DD/MM/YYYY'].includes(req.body?.dateFormat) ? req.body.dateFormat : current.dateFormat,
+    updatedAt: new Date().toISOString(),
+  };
+  writeJson('settings', next);
+  res.json(next);
+});
+
+app.get('/api/backups', requireAuth, (_req, res) => {
+  res.json(listBackups());
+});
+
+app.post('/api/backups', requireAuth, (_req, res) => {
+  const meta = createBackup('manual');
+  res.status(201).json(meta);
+});
+
+app.post('/api/demo/reset', requireAuth, (_req, res) => {
+  resetPortfolioToSeed();
+  res.json({ status: 'reset_complete' });
+});
+
+app.use('/api/*', (_req, res) => {
+  res.status(404).json({ error: 'API endpoint not found.' });
+});
+
+async function startServer() {
+  if (!IS_PROD) {
+    const { createServer } = await import('vite');
+    const vite = await createServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`EstateFlow running at http://localhost:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start EstateFlow server:', err);
+  process.exit(1);
+});
