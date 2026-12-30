@@ -358,3 +358,93 @@ export function RentView({
   const [statusFilter, setStatusFilter] = useState('All');
   const [periodFilter, setPeriodFilter] = useState('All');
   const [payTarget, setPayTarget] = useState<RentRecord | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+
+  const [payForm, setPayForm] = useState({
+    amount: 0,
+    paidDate: '2026-12-27',
+    method: 'Simulated Bank Transfer',
+    reference: '',
+    note: 'Simulated demonstration entry',
+  });
+
+  const [newForm, setNewForm] = useState({
+    leaseId: leases[0]?.id || '',
+    periodLabel: 'January 2027',
+    dueDate: '2027-01-01',
+    amountDue: leases[0]?.monthlyRent || 2180,
+    notes: '',
+  });
+
+  const periods = useMemo(
+    () => Array.from(new Set(rentRecords.map((r) => r.periodLabel))),
+    [rentRecords]
+  );
+
+  const filtered = rentRecords
+    .filter((r) => (statusFilter === 'All' || r.status === statusFilter) && (periodFilter === 'All' || r.periodLabel === periodFilter))
+    .sort((a, b) => b.dueDate.localeCompare(a.dueDate));
+
+  const totals = filtered.reduce(
+    (acc, r) => ({
+      due: acc.due + r.amountDue,
+      paid: acc.paid + r.amountPaid,
+      open: acc.open + Math.max(0, r.amountDue - r.amountPaid),
+    }),
+    { due: 0, paid: 0, open: 0 }
+  );
+
+  const handleRecordPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!payTarget) return;
+    try {
+      await api.recordPayment(payTarget.id, payForm);
+      onNotify('success', 'Simulated payment entry logged in local rent ledger.');
+      setPayTarget(null);
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not record payment entry.');
+    }
+  };
+
+  const handleCreateSchedule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.createRent(newForm);
+      onNotify('success', `Scheduled rent entry for ${newForm.periodLabel}.`);
+      setCreateOpen(false);
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not add schedule.');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="heading-4 text-[var(--text-primary)]">Rent management</h1>
+          <p className="body-6 text-[var(--text-secondary)] mt-1">
+            Simulated rent schedules, demonstration payment entries, and open balances.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => api.downloadCsv('rent').catch((e) => onNotify('error', e.message))}>
+            <DownloadSimple size={16} />
+            <span>Export CSV</span>
+          </Button>
+          <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+            <Plus size={16} />
+            <span>Schedule rent</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Clear Simulated Ledger Notice */}
+      <div className="rounded-[var(--radius-12)] border border-[var(--border-primary)] bg-[var(--surface-warning-subtle)] px-4 py-3 caption-2 text-[var(--text-warning)]">
+        Demonstration ledger only. Payment entries recorded here are simulated local JSON records and do not process real banking or card transactions.
+      </div>
+
+      {/* Summary Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="rounded-[var(--radius-12)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-4">
