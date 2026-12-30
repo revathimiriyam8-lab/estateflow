@@ -468,3 +468,97 @@ export function InspectionsView({
               <label className={labelClass}>Inspection type</label>
               <select className={inputClass} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as InspectionType })}>
                 <option value="Move In">Move In</option>
+                <option value="Move Out">Move Out</option>
+                <option value="Routine Quarterly">Routine Quarterly</option>
+                <option value="Safety Compliance">Safety Compliance</option>
+                <option value="Pre Renewal">Pre Renewal</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Inspector</label>
+              <input className={inputClass} value={form.inspectorName} onChange={(e) => setForm({ ...form, inspectorName: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelClass}>Scheduled date</label>
+              <input type="date" className={inputClass} value={form.scheduledDate} onChange={(e) => setForm({ ...form, scheduledDate: e.target.value })} />
+            </div>
+          </div>
+          <div>
+            <label className={labelClass}>Findings</label>
+            <textarea rows={2} className={inputClass} value={form.findings} onChange={(e) => setForm({ ...form, findings: e.target.value })} />
+          </div>
+          <div>
+            <label className={labelClass}>Follow up action</label>
+            <input className={inputClass} value={form.followUpAction} onChange={(e) => setForm({ ...form, followUpAction: e.target.value })} />
+          </div>
+          <div>
+            <label className={labelClass}>Attach inspection image</label>
+            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-[var(--radius-8)] border border-[var(--border-primary)] bg-[var(--surface-secondary)] button-sm cursor-pointer">
+              <UploadSimple size={14} />
+              <span>Upload image ({form.imageUrls.length} attached)</span>
+              <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={handlePhotoUpload} />
+            </label>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="primary">Save inspection</Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
+
+/* ============================================================
+   9. Expense Tracker
+   ============================================================ */
+export function ExpensesView({
+  expenses,
+  properties,
+  maintenance,
+  vendors,
+  settings,
+  onRefresh,
+  onNotify,
+}: {
+  expenses: Expense[];
+  properties: Property[];
+  maintenance: MaintenanceRequest[];
+  vendors: Vendor[];
+  settings: AppSettings;
+  onRefresh: () => Promise<void>;
+  onNotify: (type: 'success' | 'error', msg: string) => void;
+}) {
+  const propMap = useMemo(() => new Map(properties.map((p) => [p.id, p.name])), [properties]);
+  const [catFilter, setCatFilter] = useState('All');
+  const [createOpen, setCreateOpen] = useState(false);
+  const [form, setForm] = useState({
+    propertyId: properties[0]?.id || '',
+    maintenanceRequestId: '',
+    vendorId: '',
+    category: 'Maintenance' as ExpenseCategory,
+    title: '',
+    description: '',
+    amount: 0,
+    expenseDate: '2026-12-27',
+    paymentReference: '',
+    recurring: false,
+  });
+
+  const filtered = expenses.filter((e) => catFilter === 'All' || e.category === catFilter);
+  const totalAmount = filtered.reduce((sum, e) => sum + e.amount, 0);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.createExpense(form);
+      onNotify('success', 'Expense recorded.');
+      setCreateOpen(false);
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not save expense.');
+    }
+  };
+
