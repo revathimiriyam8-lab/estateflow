@@ -1432,3 +1432,162 @@ function saveBase64Upload(originalName: string, base64Data: string): { storedNam
   if (buf.length === 0 || buf.length > MAX_UPLOAD_BYTES) {
     throw new Error('Upload failed. Keep files under 5 MB.');
   }
+  const storedName = `${crypto.randomUUID()}${ext}`;
+  const resolved = path.resolve(UPLOADS_DIR, storedName);
+  if (!resolved.startsWith(UPLOADS_DIR + path.sep)) {
+    throw new Error('Invalid upload target path.');
+  }
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  fs.writeFileSync(resolved, buf);
+  return { storedName, sizeBytes: buf.length, ext };
+}
+
+app.post('/api/uploads', requireAuth, (req, res) => {
+  try {
+    const fileName = cleanString(req.body?.fileName, 140);
+    const dataUrl = String(req.body?.dataUrl ?? '');
+    if (!fileName || !dataUrl) {
+      res.status(400).json({ error: 'Provide both a file name and file content.' });
+      return;
+    }
+    const { storedName, sizeBytes } = saveBase64Upload(fileName, dataUrl);
+    res.status(201).json({
+      storedName,
+      sizeBytes,
+      url: `/api/uploads/${storedName}`,
+    });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Upload failed.' });
+  }
+});
+
+app.get('/api/uploads/:filename', (req, res) => {
+  const filename = path.basename(req.params.filename);
+  if (!/^[a-f0-9-]+\.(png|jpg|jpeg|webp|pdf|txt|csv)$/i.test(filename)) {
+    res.status(400).json({ error: 'Invalid file reference.' });
+    return;
+  }
+  const resolved = path.resolve(UPLOADS_DIR, filename);
+  if (!resolved.startsWith(UPLOADS_DIR + path.sep) || !fs.existsSync(resolved)) {
+    res.status(404).json({ error: 'File not found.' });
+    return;
+  }
+  const ext = path.extname(filename).toLowerCase();
+  if (!['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) {
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  }
+  res.sendFile(resolved);
+});
+
+app.get('/api/documents', requireAuth, (_req, res) => {
+  res.json(readDocuments());
+});
+
+app.post('/api/documents', requireAuth, (req: AuthenticatedRequest, res) => {
+  const propertyId = cleanString(req.body?.propertyId, 60);
+  const title = cleanString(req.body?.title, 120);
+  const fileName = cleanString(req.body?.fileName, 140) || 'document.pdf';
+  if (!readProperties().some((p) => p.id === propertyId)) {
+    res.status(400).json({ error: 'Select a valid property.' });
+    return;
+  }
+  if (!title) {
+    res.status(400).json({ error: 'Enter a document title.' });
+    return;
+  }
+
+  let storedName: string | undefined;
+  let sizeBytes = Math.max(0, Math.round(asNumber(req.body?.sizeBytes, 0)));
+  if (req.body?.dataUrl) {
+    try {
+      const saved = saveBase64Upload(fileName, String(req.body.dataUrl));
+      storedName = saved.storedName;
+      sizeBytes = saved.sizeBytes;
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'File upload failed.' });
+      return;
+    }
+  }
+
+  const now = new Date().toISOString();
+  const item: DocumentRecord = {
+    id: generateId('doc'),
+    propertyId,
+    unitId: cleanString(req.body?.unitId, 60) || undefined,
+    leaseId: cleanString(req.body?.leaseId, 60) || undefined,
+    inspectionId: cleanString(req.body?.inspectionId, 60) || undefined,
+    title,
+    category: [
+      'Lease Agreement',
+      'Inspection Report',
+      'Property Deed',
+      'Insurance Policy',
+      'Invoice',
+      'Compliance Certificate',
+      'Floor Plan',
+    ].includes(req.body?.category)
+      ? req.body.category
+      : 'Lease Agreement',
+    fileName,
+    storedName,
+    mimeType: cleanString(req.body?.mimeType, 80) || 'application/pdf',
+    sizeBytes,
+    uploadedBy: req.user?.name || 'Property Manager',
+    uploadedAt: now,
+    notes: cleanString(req.body?.notes, 400),
+  };
+  const list = readDocuments();
+  list.unshift(item);
+  writeJson('documents', list);
+  res.status(201).json(item);
+});
+
+app.delete('/api/documents/:id', requireAuth, (req, res) => {
+  const list = readDocuments();
+  const target = list.find((d) => d.id === req.params.id);
+  if (!target) {
+    res.status(404).json({ error: 'Document not found.' });
+    return;
+  }
+  if (target.storedName && /^[a-f0-9-]+\.(png|jpg|jpeg|webp|pdf|txt|csv)$/i.test(target.storedName)) {
+    const filePath = path.resolve(UPLOADS_DIR, target.storedName);
+    if (filePath.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+  }
+  writeJson('documents', list.filter((d) => d.id !== req.params.id));
+  res.json({ deleted: req.params.id });
+});
+
+// ============================================================
+// Reports, CSV Exports, Settings, Backups, Demo Reset
+// ============================================================
+
+app.get('/api/reports/summary', requireAuth, (_req, res) => {
+  const properties = readProperties();
+  const units = readUnits();
+  const leases = readLeases();
+  const rentRecords = readRentRecords();
+  const expenses = readExpenses();
+  const maintenance = readMaintenance();
+
+  const propertyFinancials = properties.map((p) => {
+    const propUnits = units.filter((u) => u.propertyId === p.id);
+    const occupied = propUnits.filter((u) => u.status === 'Occupied').length;
+    const rentCollected = rentRecords.filter((r) => r.propertyId === p.id).reduce((s, r) => s + r.amountPaid, 0);
+    const rentDue = rentRecords.filter((r) => r.propertyId === p.id).reduce((s, r) => s + r.amountDue, 0);
+    const totalExpenses = expenses.filter((e) => e.propertyId === p.id).reduce((s, e) => s + e.amount, 0);
+    const openTickets = maintenance.filter(
+      (m) => m.propertyId === p.id && ['Open', 'In Progress', 'Awaiting Parts'].includes(m.status)
+    ).length;
+
+    return {
+      id: p.id,
+      name: p.name,
+      category: p.category,
+      totalUnits: propUnits.length,
+      occupiedUnits: occupied,
+      occupancyRate: propUnits.length ? Math.round((occupied / propUnits.length) * 1000) / 10 : 0,
+      rentDue,
+      rentCollected,
+      totalExpenses,
