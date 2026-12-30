@@ -374,3 +374,97 @@ export function InspectionsView({
       setCreateOpen(false);
       await onRefresh();
     } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not save inspection.');
+    }
+  };
+
+  const markComplete = async (item: Inspection) => {
+    try {
+      await api.updateInspection(item.id, { status: 'Completed' });
+      onNotify('success', `${item.inspectionCode} marked Completed.`);
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Update failed.');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="heading-4 text-[var(--text-primary)]">Inspection manager</h1>
+          <p className="body-6 text-[var(--text-secondary)] mt-1">
+            Schedule walkthroughs, record findings, attach images, and close follow up actions.
+          </p>
+        </div>
+        <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+          <Plus size={16} />
+          <span>Schedule inspection</span>
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {inspections.map((item) => (
+          <article key={item.id} className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-5 flex flex-col gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="caption-4 text-[var(--text-tertiary)] tabular-nums">
+                  {item.inspectionCode} · {item.type} · {formatDate(item.scheduledDate)}
+                </p>
+                <h2 className="title-2 text-[var(--text-primary)] mt-1">
+                  {propMap.get(item.propertyId) || 'Property'}
+                  {item.unitId ? ` · Unit ${unitMap.get(item.unitId) || '—'}` : ''}
+                </h2>
+              </div>
+              <StatusLabel value={item.status} />
+            </div>
+
+            {item.imageUrls.length > 0 && (
+              <div className="grid grid-cols-2 gap-2">
+                {item.imageUrls.map((url, idx) => (
+                  <PropertyImage
+                    key={`${item.id}-img-${idx}`}
+                    src={url}
+                    alt={`${item.inspectionCode} photo ${idx + 1}`}
+                    className="w-full h-32 rounded-[var(--radius-8)] object-cover bg-[var(--surface-secondary)]"
+                  />
+                ))}
+              </div>
+            )}
+
+            <div className="space-y-2 body-6 text-[var(--text-secondary)] flex-1">
+              <p><strong className="text-[var(--text-primary)]">Findings:</strong> {item.findings || 'Pending walkthrough notes.'}</p>
+              {item.followUpAction && (
+                <p><strong className="text-[var(--text-primary)]">Follow up:</strong> {item.followUpAction}</p>
+              )}
+            </div>
+
+            <div className="pt-3 border-t border-[var(--border-primary)] flex items-center justify-between gap-3">
+              <span className="caption-4 text-[var(--text-tertiary)]">
+                Inspector: {item.inspectorName} · Condition: {item.overallCondition}
+              </span>
+              {item.status !== 'Completed' && (
+                <Button variant="secondary" size="sm" onClick={() => markComplete(item)}>
+                  Mark completed
+                </Button>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <Modal open={createOpen} title="Schedule inspection" onClose={() => setCreateOpen(false)}>
+        <form onSubmit={handleCreate} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Property</label>
+              <select className={inputClass} value={form.propertyId} onChange={(e) => setForm({ ...form, propertyId: e.target.value, unitId: '' })}>
+                {properties.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Inspection type</label>
+              <select className={inputClass} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as InspectionType })}>
+                <option value="Move In">Move In</option>
