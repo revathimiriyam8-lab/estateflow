@@ -178,3 +178,63 @@ export function AuthView({
               <input
                 id="auth-password"
                 type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={mode === 'register' ? 'At least 8 characters' : 'Enter your password'}
+                className={inputClass}
+                autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                required
+              />
+            </div>
+
+            {error && (
+              <p role="alert" className="rounded-[var(--radius-8)] bg-[var(--surface-error-subtle)] px-3 py-2 body-6 text-[var(--text-error)]">
+                {error}
+              </p>
+            )}
+
+            <Button type="submit" variant="primary" size="md" className="w-full" disabled={submitting}>
+              {submitting
+                ? mode === 'login'
+                  ? 'Signing in...'
+                  : 'Creating account...'
+                : mode === 'login'
+                ? 'Sign in'
+                : 'Create account'}
+            </Button>
+          </form>
+
+          <div className="mt-6 pt-6 border-t border-[var(--border-primary)] space-y-3">
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              className="w-full"
+              onClick={onLaunchDemo}
+              disabled={demoLoading}
+            >
+              {demoLoading ? 'Opening demo workspace...' : 'Explore demo workspace instead'}
+            </Button>
+            <p className="caption-2 text-center text-[var(--text-secondary)]">
+              {mode === 'login' ? 'Need a local account?' : 'Already registered?'}{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setMode(mode === 'login' ? 'register' : 'login');
+                  setError(null);
+                }}
+                className="text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--text-olive)] cursor-pointer"
+              >
+                {mode === 'login' ? 'Create account' : 'Sign in'}
+              </button>
+            </p>
+          </div>
+        </div>
+
+        <p className="caption-5 text-[var(--text-tertiary)] text-center">
+          EstateFlow local portfolio demonstration · Simulated rent entries only.
+        </p>
+      </div>
+    </div>
+  );
+}
