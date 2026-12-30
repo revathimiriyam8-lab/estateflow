@@ -377,3 +377,78 @@ export function buildSeedDataset(): SeedDataset {
       overallCondition: 'Good',
       findings: 'Pending walkthrough after window perimeter reseal.',
       followUpAction: 'Document south terrace drainage channel.',
+      imageUrls: ['/src/assets/images/property_cedar_terrace_1798433304139.jpg'],
+      createdAt: '2026-12-21T10:30:00.000Z',
+      updatedAt: '2026-12-21T10:30:00.000Z',
+    },
+    {
+      id: 'ins-04',
+      inspectionCode: 'INS 404',
+      propertyId: 'prop-harbor',
+      unitId: 'unit-h-s2',
+      type: 'Routine Quarterly',
+      inspectorName: 'David Okafor',
+      scheduledDate: '2026-12-30',
+      status: 'In Progress',
+      overallCondition: 'Fair',
+      findings: 'Refinished oak floors cured. Awaiting HVAC balancing confirmation from Willamette Climate Systems.',
+      followUpAction: 'Record supply register temperatures on completion.',
+      followUpDueDate: '2027-01-04',
+      imageUrls: [],
+      createdAt: '2026-12-22T09:00:00.000Z',
+      updatedAt: '2026-12-26T15:00:00.000Z',
+    },
+  ];
+
+  const expenses: Expense[] = [
+    { id: 'exp-01', propertyId: 'prop-meridian', vendorId: 'ven-04', category: 'Landscaping', title: 'Quarterly olive tree canopy care', description: 'Seasonal pruning and organic soil top dressing across central courtyard.', amount: 1180, expenseDate: '2026-12-03', paymentReference: 'INV 8812', recurring: true, createdAt: '2026-12-03T10:00:00.000Z', updatedAt: '2026-12-03T10:00:00.000Z' },
+    { id: 'exp-02', propertyId: 'prop-harbor', maintenanceRequestId: 'mnt-01', vendorId: 'ven-01', category: 'Maintenance', title: 'HVAC damper assembly & labor deposit', description: 'Deposit for North Hall ceiling ductwork balancing.', amount: 920, expenseDate: '2026-12-22', paymentReference: 'WCS 4410', recurring: false, createdAt: '2026-12-22T14:50:00.000Z', updatedAt: '2026-12-22T14:50:00.000Z' },
+    { id: 'exp-03', propertyId: 'prop-alder', category: 'Utilities', title: 'Common area electricity & water', description: 'Monthly Seattle utility billing for hallways and exterior planters.', amount: 864.5, expenseDate: '2026-12-11', paymentReference: 'UTL 1226 A', recurring: true, createdAt: '2026-12-11T09:30:00.000Z', updatedAt: '2026-12-11T09:30:00.000Z' },
+    { id: 'exp-04', propertyId: 'prop-cedar', vendorId: 'ven-04', maintenanceRequestId: 'mnt-06', category: 'Maintenance', title: 'Drip irrigation regulator replacement', description: 'Materials and labor for Lower Ridge stair planters.', amount: 198, expenseDate: '2026-12-09', paymentReference: 'OSG 219', recurring: false, createdAt: '2026-12-09T15:30:00.000Z', updatedAt: '2026-12-09T15:30:00.000Z' },
+    { id: 'exp-05', propertyId: 'prop-meridian', category: 'Insurance', title: 'Building property policy installment', description: 'Monthly commercial habitational coverage installment.', amount: 1640, expenseDate: '2026-12-01', paymentReference: 'INS DEC 01', recurring: true, createdAt: '2026-12-01T08:00:00.000Z', updatedAt: '2026-12-01T08:00:00.000Z' },
+    { id: 'exp-06', propertyId: 'prop-alder', vendorId: 'ven-06', category: 'Insurance', title: 'Annual fire & sprinkler inspection fee', description: 'Mandatory safety test and filing.', amount: 540, expenseDate: '2026-12-20', paymentReference: 'SFS 9014', recurring: false, createdAt: '2026-12-20T15:00:00.000Z', updatedAt: '2026-12-20T15:00:00.000Z' },
+    { id: 'exp-07', propertyId: 'prop-cedar', category: 'Utilities', title: 'Exterior lighting and irrigation power', description: 'Monthly utility statement for shared lane lighting.', amount: 312.75, expenseDate: '2026-11-28', paymentReference: 'UTL 1126 C', recurring: true, createdAt: '2026-11-28T09:00:00.000Z', updatedAt: '2026-11-28T09:00:00.000Z' },
+    { id: 'exp-08', propertyId: 'prop-meridian', category: 'Cleaning', title: 'Lobby and glass atrium cleaning', description: 'Biweekly common area upkeep.', amount: 685, expenseDate: '2026-11-22', paymentReference: 'CLN 1122', recurring: true, createdAt: '2026-11-22T09:00:00.000Z', updatedAt: '2026-11-22T09:00:00.000Z' },
+    { id: 'exp-09', propertyId: 'prop-harbor', category: 'Capital Improvement', title: 'Wide plank oak floor refinishing', description: 'Sanding and matte oil seal in Atelier S2.', amount: 2740, expenseDate: '2026-11-16', paymentReference: 'CAP 3081', recurring: false, createdAt: '2026-11-16T09:00:00.000Z', updatedAt: '2026-11-16T09:00:00.000Z' },
+    { id: 'exp-10', propertyId: 'prop-alder', vendorId: 'ven-05', maintenanceRequestId: 'mnt-03', category: 'Maintenance', title: 'Bronze pivot shim hardware order', description: 'Replacement door threshold shims for Gallery G01.', amount: 165, expenseDate: '2026-12-16', paymentReference: 'CAG 551', recurring: false, createdAt: '2026-12-16T09:30:00.000Z', updatedAt: '2026-12-16T09:30:00.000Z' },
+    { id: 'exp-11', propertyId: 'prop-meridian', category: 'Utilities', title: 'Municipal water & sewer', description: 'Courtyard and building meter cycle.', amount: 1094.2, expenseDate: '2026-11-14', paymentReference: 'UTL 1126 M', recurring: true, createdAt: '2026-11-14T09:00:00.000Z', updatedAt: '2026-11-14T09:00:00.000Z' },
+  ];
+
+  const documents: DocumentRecord[] = [
+    { id: 'doc-01', propertyId: 'prop-meridian', unitId: 'unit-m-101', leaseId: 'lease-01', title: 'Meridian Unit 101 Executed Lease', category: 'Lease Agreement', fileName: 'Meridian_101_Lease_2026.pdf', mimeType: 'application/pdf', sizeBytes: 428910, uploadedBy: 'Hannah Gallagher', uploadedAt: '2026-03-14T09:10:00.000Z', notes: 'Signed renewal addendum included.' },
+    { id: 'doc-02', propertyId: 'prop-meridian', unitId: 'unit-m-102', leaseId: 'lease-02', title: 'Meridian Unit 102 Lease Agreement', category: 'Lease Agreement', fileName: 'Meridian_102_Lease_2026.pdf', mimeType: 'application/pdf', sizeBytes: 394120, uploadedBy: 'Hannah Gallagher', uploadedAt: '2026-01-12T09:20:00.000Z', notes: 'Renewal packet queued for January.' },
+    { id: 'doc-03', propertyId: 'prop-alder', unitId: 'unit-a-g01', leaseId: 'lease-05', title: 'Kestrel Fine Press Commercial Lease', category: 'Lease Agreement', fileName: 'Alder_G01_Commercial_2025.pdf', mimeType: 'application/pdf', sizeBytes: 612480, uploadedBy: 'David Okafor', uploadedAt: '2025-05-10T10:15:00.000Z', notes: '36 month retail gallery agreement.' },
+    { id: 'doc-04', propertyId: 'prop-cedar', unitId: 'unit-c-t1', leaseId: 'lease-08', title: 'Cedar Terrace T1 Townhome Lease', category: 'Lease Agreement', fileName: 'Cedar_T1_Lease_2025.pdf', mimeType: 'application/pdf', sizeBytes: 446210, uploadedBy: 'Claire Takahashi', uploadedAt: '2025-09-12T11:40:00.000Z', notes: 'Includes landscape guidelines.' },
+    { id: 'doc-05', propertyId: 'prop-alder', inspectionId: 'ins-02', title: 'Alder Row Fire Compliance Certificate', category: 'Compliance Certificate', fileName: 'Alder_Fire_Safety_Dec2026.pdf', mimeType: 'application/pdf', sizeBytes: 289400, uploadedBy: 'Rebecca Cho', uploadedAt: '2026-12-20T15:05:00.000Z', notes: 'Action item noted for stairwell battery.' },
+    { id: 'doc-06', propertyId: 'prop-meridian', title: 'Meridian 2026 Property Insurance Binder', category: 'Insurance Policy', fileName: 'Meridian_Insurance_2026.pdf', mimeType: 'application/pdf', sizeBytes: 518030, uploadedBy: 'Hannah Gallagher', uploadedAt: '2026-01-05T13:15:00.000Z', notes: 'Coverage renewal date January 2027.' },
+    { id: 'doc-07', propertyId: 'prop-harbor', title: 'Harbor Quarter North Hall Floor Plan', category: 'Floor Plan', fileName: 'Harbor_NorthHall_RevC.png', mimeType: 'image/png', sizeBytes: 1245600, uploadedBy: 'David Okafor', uploadedAt: '2025-01-14T11:00:00.000Z', notes: 'Updated studio partition layout.' },
+  ];
+
+  const settings: AppSettings = {
+    portfolioName: 'EstateFlow Portfolio Group',
+    currency: 'USD',
+    fiscalYearStart: 'January',
+    defaultPaymentDay: 1,
+    lateFeeGraceDays: 5,
+    propertyCategories: ['Residential', 'Commercial', 'Mixed Use'],
+    maintenanceCategories: ['Plumbing', 'Electrical', 'HVAC', 'Appliance', 'Structural', 'Grounds', 'Safety'],
+    expenseCategories: ['Maintenance', 'Utilities', 'Insurance', 'Property Tax', 'Landscaping', 'Management Fee', 'Capital Improvement', 'Cleaning'],
+    demoModeBanner: true,
+    dateFormat: 'MMM D, YYYY',
+    updatedAt: now,
+  };
+
+  return {
+    properties,
+    units,
+    tenants,
+    leases,
+    rentRecords,
+    maintenance,
+    inspections,
+    expenses,
+    vendors,
+    documents,
+    settings,
+  };
+}
