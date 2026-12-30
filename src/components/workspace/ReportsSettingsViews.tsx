@@ -216,3 +216,112 @@ export function SettingsView({
     defaultPaymentDay: settings.defaultPaymentDay,
     lateFeeGraceDays: settings.lateFeeGraceDays,
     demoModeBanner: settings.demoModeBanner,
+  });
+  const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '' });
+  const [backups, setBackups] = useState<BackupMeta[]>([]);
+  const [resetModal, setResetModal] = useState(false);
+
+  useEffect(() => {
+    api.getBackups().then(setBackups).catch(() => setBackups([]));
+  }, []);
+
+  const saveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await api.updateProfile(profile);
+      onUserUpdate(res.user);
+      onNotify('success', 'Profile details saved.');
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not update profile.');
+    }
+  };
+
+  const saveConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.updateSettings(config);
+      await onRefresh();
+      onNotify('success', 'Portfolio configuration updated.');
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not update settings.');
+    }
+  };
+
+  const changePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.updatePassword(passwords);
+      setPasswords({ currentPassword: '', newPassword: '' });
+      onNotify('success', 'Account password updated.');
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not update password.');
+    }
+  };
+
+  const createBackup = async () => {
+    try {
+      await api.createBackup();
+      const list = await api.getBackups();
+      setBackups(list);
+      onNotify('success', 'Local JSON backup snapshot created.');
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Backup failed.');
+    }
+  };
+
+  const confirmReset = async () => {
+    try {
+      await api.resetDemo();
+      setResetModal(false);
+      await onRefresh();
+      const list = await api.getBackups();
+      setBackups(list);
+      onNotify('success', 'Demonstration data restored to initial seed snapshot.');
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Reset failed.');
+    }
+  };
+
+  return (
+    <div className="space-y-8 max-w-[920px]">
+      <div>
+        <h1 className="heading-4 text-[var(--text-primary)]">Settings</h1>
+        <p className="body-6 text-[var(--text-secondary)] mt-1">
+          Manage profile details, currency preferences, theme appearance, and local JSON backups.
+        </p>
+      </div>
+
+      {/* Appearance */}
+      <section className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-6 flex items-center justify-between gap-4">
+        <div>
+          <h2 className="title-2 text-[var(--text-primary)]">Appearance</h2>
+          <p className="caption-2 text-[var(--text-secondary)] mt-1">
+            Switch between warm architectural light surfaces and deep charcoal dark mode.
+          </p>
+        </div>
+        <Button variant="secondary" size="sm" onClick={onToggleTheme}>
+          {dark ? <Sun size={16} /> : <Moon size={16} />}
+          <span>{dark ? 'Switch to light' : 'Switch to dark'}</span>
+        </Button>
+      </section>
+
+      {/* Profile */}
+      <section className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-6">
+        <h2 className="title-2 text-[var(--text-primary)]">Operator profile</h2>
+        <form onSubmit={saveProfile} className="mt-4 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Full name</label>
+              <input className={inputClass} value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} required />
+            </div>
+            <div>
+              <label className={labelClass}>Organization</label>
+              <input className={inputClass} value={profile.company} onChange={(e) => setProfile({ ...profile, company: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelClass}>Phone</label>
+              <input className={inputClass} value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelClass}>Role</label>
+              <select className={inputClass} value={profile.role} onChange={(e) => setProfile({ ...profile, role: e.target.value as SafeUser['role'] })}>
