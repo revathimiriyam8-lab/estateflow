@@ -784,3 +784,115 @@ export function UnitsView({
               <th className="py-3 px-4 font-medium text-right">Monthly rent</th>
               <th className="py-3 px-4 font-medium">Status</th>
               <th className="py-3 px-4 font-medium text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--border-primary)] body-6">
+            {filtered.map((u) => (
+              <tr key={u.id} className="hover:bg-[var(--surface-primary-subtle)] transition-colors">
+                <td className="py-3 px-4 font-semibold text-[var(--text-primary)] tabular-nums">{u.unitNumber}</td>
+                <td className="py-3 px-4 text-[var(--text-secondary)]">{propMap.get(u.propertyId) || '—'}</td>
+                <td className="py-3 px-4 text-[var(--text-secondary)] tabular-nums">{u.building} · Floor {u.floor}</td>
+                <td className="py-3 px-4 text-[var(--text-secondary)]">{u.layout}</td>
+                <td className="py-3 px-4 text-right tabular-nums text-[var(--text-secondary)]">{u.sizeSqFt.toLocaleString()} sq ft</td>
+                <td className="py-3 px-4 text-right tabular-nums text-[var(--text-primary)] font-medium">{formatCurrency(u.monthlyRent, settings.currency)}</td>
+                <td className="py-3 px-4"><StatusLabel value={u.status} /></td>
+                <td className="py-3 px-4 text-right">
+                  <div className="inline-flex items-center gap-1">
+                    <Button variant="tertiary" size="sm" onClick={() => openEdit(u)} aria-label={`Edit unit ${u.unitNumber}`}>
+                      <PencilSimple size={14} />
+                    </Button>
+                    <Button variant="tertiary" size="sm" onClick={() => handleDelete(u)} aria-label={`Delete unit ${u.unitNumber}`}>
+                      <Trash size={14} className="text-[var(--text-error)]" />
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {filtered.length === 0 && (
+          <div className="p-8 text-center body-6 text-[var(--text-secondary)]">No units match your current filters.</div>
+        )}
+      </div>
+
+      <Modal open={modalOpen} title={editing ? `Edit unit ${editing.unitNumber}` : 'Add unit'} onClose={() => setModalOpen(false)}>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Property</label>
+              <select className={inputClass} value={form.propertyId} onChange={(e) => setForm({ ...form, propertyId: e.target.value })} required>
+                {properties.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Unit number</label>
+              <input className={inputClass} value={form.unitNumber} onChange={(e) => setForm({ ...form, unitNumber: e.target.value })} placeholder="304" required />
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <label className={labelClass}>Building wing</label>
+              <input className={inputClass} value={form.building} onChange={(e) => setForm({ ...form, building: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelClass}>Floor</label>
+              <input type="number" className={inputClass} value={form.floor} onChange={(e) => setForm({ ...form, floor: Number(e.target.value) })} />
+            </div>
+            <div>
+              <label className={labelClass}>Availability</label>
+              <select className={inputClass} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as UnitStatus })}>
+                <option value="Vacant">Vacant</option>
+                <option value="Occupied">Occupied</option>
+                <option value="Reserved">Reserved</option>
+                <option value="Maintenance">Maintenance</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <label className={labelClass}>Layout</label>
+              <input className={inputClass} value={form.layout} onChange={(e) => setForm({ ...form, layout: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelClass}>Size (sq ft)</label>
+              <input type="number" className={inputClass} value={form.sizeSqFt} onChange={(e) => setForm({ ...form, sizeSqFt: Number(e.target.value) })} />
+            </div>
+            <div>
+              <label className={labelClass}>Monthly rent</label>
+              <input type="number" className={inputClass} value={form.monthlyRent} onChange={(e) => setForm({ ...form, monthlyRent: Number(e.target.value) })} />
+            </div>
+          </div>
+          <div>
+            <label className={labelClass}>Notes</label>
+            <textarea rows={2} className={inputClass} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="primary">Save unit</Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
+
+/* ============================================================
+   4. Tenant Directory
+   ============================================================ */
+export function TenantsView({
+  tenants,
+  leases,
+  units,
+  properties,
+  onRefresh,
+  onNotify,
+}: {
+  tenants: Tenant[];
+  leases: Lease[];
+  units: Unit[];
+  properties: Property[];
+  onRefresh: () => Promise<void>;
+  onNotify: (type: 'success' | 'error', msg: string) => void;
+}) {
