@@ -559,3 +559,116 @@ export function PropertiesView({
               <label className={labelClass}>Floors</label>
               <input type="number" className={inputClass} value={form.floors} onChange={(e) => setForm({ ...form, floors: Number(e.target.value) })} />
             </div>
+            <div>
+              <label className={labelClass}>Total sq ft</label>
+              <input type="number" className={inputClass} value={form.totalSqFt} onChange={(e) => setForm({ ...form, totalSqFt: Number(e.target.value) })} />
+            </div>
+          </div>
+
+          <div>
+            <label className={labelClass}>Manager</label>
+            <input className={inputClass} value={form.managerName} onChange={(e) => setForm({ ...form, managerName: e.target.value })} />
+          </div>
+
+          <div>
+            <label className={labelClass}>Photograph</label>
+            <div className="flex flex-wrap items-center gap-2">
+              <select className={`${inputClass} flex-1`} value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}>
+                {PRESET_PROPERTY_IMAGES.map((img) => (
+                  <option key={img.url} value={img.url}>{img.label}</option>
+                ))}
+                {!PRESET_PROPERTY_IMAGES.some((p) => p.url === form.imageUrl) && form.imageUrl && (
+                  <option value={form.imageUrl}>Uploaded local photo</option>
+                )}
+              </select>
+              <label className="inline-flex items-center gap-2 px-3 py-2 rounded-[var(--radius-8)] border border-[var(--border-primary)] bg-[var(--surface-secondary)] button-sm cursor-pointer hover:bg-[var(--surface-secondary-hover)]">
+                <UploadSimple size={14} />
+                <span>Upload</span>
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={handleUploadImage} />
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label className={labelClass}>Description</label>
+            <textarea rows={3} className={inputClass} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={saving}>{saving ? 'Saving...' : 'Save property'}</Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
+
+/* ============================================================
+   3. Unit Management
+   ============================================================ */
+export function UnitsView({
+  units,
+  properties,
+  settings,
+  onRefresh,
+  onNotify,
+}: {
+  units: Unit[];
+  properties: Property[];
+  settings: AppSettings;
+  onRefresh: () => Promise<void>;
+  onNotify: (type: 'success' | 'error', msg: string) => void;
+}) {
+  const propMap = useMemo(() => new Map(properties.map((p) => [p.id, p.name])), [properties]);
+  const [search, setSearch] = useState('');
+  const [propertyFilter, setPropertyFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [sortBy, setSortBy] = useState<'unitNumber' | 'monthlyRent' | 'sizeSqFt'>('unitNumber');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Unit | null>(null);
+  const [form, setForm] = useState({
+    propertyId: properties[0]?.id || '',
+    building: 'Main Wing',
+    floor: 1,
+    unitNumber: '',
+    layout: '1 Bed Apartment',
+    bedrooms: 1,
+    bathrooms: 1,
+    sizeSqFt: 820,
+    monthlyRent: 2200,
+    depositAmount: 2200,
+    status: 'Vacant' as UnitStatus,
+    notes: '',
+  });
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return units
+      .filter((u) => {
+        if (propertyFilter !== 'All' && u.propertyId !== propertyFilter) return false;
+        if (statusFilter !== 'All' && u.status !== statusFilter) return false;
+        if (!q) return true;
+        return `${u.unitNumber} ${u.building} ${u.layout} ${propMap.get(u.propertyId) || ''}`.toLowerCase().includes(q);
+      })
+      .sort((a, b) => {
+        if (sortBy === 'monthlyRent') return b.monthlyRent - a.monthlyRent;
+        if (sortBy === 'sizeSqFt') return b.sizeSqFt - a.sizeSqFt;
+        return a.unitNumber.localeCompare(b.unitNumber);
+      });
+  }, [units, propertyFilter, statusFilter, search, sortBy, propMap]);
+
+  const openCreate = () => {
+    setEditing(null);
+    setForm({
+      propertyId: properties[0]?.id || '',
+      building: 'West Wing',
+      floor: 1,
+      unitNumber: '',
+      layout: '1 Bed Apartment',
+      bedrooms: 1,
+      bathrooms: 1,
+      sizeSqFt: 820,
+      monthlyRent: 2200,
+      depositAmount: 2200,
+      status: 'Vacant',
