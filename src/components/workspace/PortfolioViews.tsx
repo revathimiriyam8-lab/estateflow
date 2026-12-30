@@ -447,3 +447,115 @@ export function PropertiesView({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {filtered.map((prop) => {
             const propUnits = units.filter((u) => u.propertyId === prop.id);
+            const occupied = propUnits.filter((u) => u.status === 'Occupied').length;
+            return (
+              <article
+                key={prop.id}
+                className="flex flex-col rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-2"
+              >
+                <div className="overflow-hidden rounded-[var(--radius-8)] bg-[var(--surface-secondary)]">
+                  <PropertyImage
+                    src={prop.imageUrl}
+                    alt={`${prop.name} exterior`}
+                    className="w-full aspect-[16/9] object-cover block"
+                  />
+                </div>
+                <div className="p-4 flex flex-col flex-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="caption-4 text-[var(--text-tertiary)]">
+                        {prop.code} · {prop.category} · {prop.city}, {prop.region}
+                      </p>
+                      <h2 className="heading-6 text-[var(--text-primary)] mt-1">{prop.name}</h2>
+                    </div>
+                    <StatusLabel value={prop.status} />
+                  </div>
+                  <p className="body-6 text-[var(--text-secondary)] mt-2 flex-1">{prop.description}</p>
+                  <div className="mt-4 pt-4 border-t border-[var(--border-primary)] flex flex-wrap items-center justify-between gap-3">
+                    <p className="caption-3 text-[var(--text-secondary)] tabular-nums">
+                      {occupied}/{propUnits.length} units occupied · {prop.totalSqFt.toLocaleString()} sq ft · {prop.floors} floors
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <Button variant="secondary" size="sm" onClick={() => openEdit(prop)}>
+                        <PencilSimple size={14} />
+                        <span>Edit</span>
+                      </Button>
+                      <Button variant="danger" size="sm" onClick={() => handleDelete(prop)} aria-label={`Delete ${prop.name}`}>
+                        <Trash size={14} />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      <Modal
+        open={modalOpen}
+        title={editing ? `Edit ${editing.name}` : 'Add property'}
+        description="Configure building details, category, square footage, and photograph."
+        onClose={() => setModalOpen(false)}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Property name</label>
+              <input className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+            </div>
+            <div>
+              <label className={labelClass}>Property code</label>
+              <input className={inputClass} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="MCL 05" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Category</label>
+              <select className={inputClass} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as PropertyCategory })}>
+                <option value="Residential">Residential</option>
+                <option value="Commercial">Commercial</option>
+                <option value="Mixed Use">Mixed Use</option>
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Status</label>
+              <select className={inputClass} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as PropertyStatus })}>
+                <option value="Active">Active</option>
+                <option value="Under Renovation">Under Renovation</option>
+                <option value="Listed">Listed</option>
+                <option value="Archived">Archived</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className={labelClass}>Street address</label>
+            <input className={inputClass} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} required />
+          </div>
+
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <label className={labelClass}>City</label>
+              <input className={inputClass} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} required />
+            </div>
+            <div>
+              <label className={labelClass}>State / Region</label>
+              <input className={inputClass} value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelClass}>Postal code</label>
+              <input className={inputClass} value={form.postalCode} onChange={(e) => setForm({ ...form, postalCode: e.target.value })} />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <label className={labelClass}>Year built</label>
+              <input type="number" className={inputClass} value={form.yearBuilt} onChange={(e) => setForm({ ...form, yearBuilt: Number(e.target.value) })} />
+            </div>
+            <div>
+              <label className={labelClass}>Floors</label>
+              <input type="number" className={inputClass} value={form.floors} onChange={(e) => setForm({ ...form, floors: Number(e.target.value) })} />
+            </div>
