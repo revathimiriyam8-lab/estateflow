@@ -672,3 +672,115 @@ export function UnitsView({
       monthlyRent: 2200,
       depositAmount: 2200,
       status: 'Vacant',
+      notes: '',
+    });
+    setModalOpen(true);
+  };
+
+  const openEdit = (u: Unit) => {
+    setEditing(u);
+    setForm({
+      propertyId: u.propertyId,
+      building: u.building,
+      floor: u.floor,
+      unitNumber: u.unitNumber,
+      layout: u.layout,
+      bedrooms: u.bedrooms,
+      bathrooms: u.bathrooms,
+      sizeSqFt: u.sizeSqFt,
+      monthlyRent: u.monthlyRent,
+      depositAmount: u.depositAmount,
+      status: u.status,
+      notes: u.notes,
+    });
+    setModalOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (editing) {
+        await api.updateUnit(editing.id, form);
+        onNotify('success', `Updated unit ${form.unitNumber}.`);
+      } else {
+        await api.createUnit(form);
+        onNotify('success', `Created unit ${form.unitNumber}.`);
+      }
+      setModalOpen(false);
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not save unit.');
+    }
+  };
+
+  const handleDelete = async (u: Unit) => {
+    try {
+      await api.deleteUnit(u.id);
+      onNotify('success', `Removed unit ${u.unitNumber}.`);
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not delete unit.');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="heading-4 text-[var(--text-primary)]">Unit management</h1>
+          <p className="body-6 text-[var(--text-secondary)] mt-1">
+            Configure buildings, floors, unit layouts, asking rent, and occupancy availability.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => api.downloadCsv('units').catch((e) => onNotify('error', e.message))}>
+            <DownloadSimple size={16} />
+            <span>Export CSV</span>
+          </Button>
+          <Button variant="primary" size="sm" onClick={openCreate}>
+            <Plus size={16} />
+            <span>Add unit</span>
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search units..."
+          className={`${inputClass} sm:max-w-[220px]`}
+        />
+        <select className={`${inputClass} sm:max-w-[220px]`} value={propertyFilter} onChange={(e) => setPropertyFilter(e.target.value)}>
+          <option value="All">All properties</option>
+          {properties.map((p) => (
+            <option key={p.id} value={p.id}>{p.name}</option>
+          ))}
+        </select>
+        <select className={`${inputClass} sm:max-w-[160px]`} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <option value="All">All statuses</option>
+          <option value="Occupied">Occupied</option>
+          <option value="Vacant">Vacant</option>
+          <option value="Reserved">Reserved</option>
+          <option value="Maintenance">Maintenance</option>
+        </select>
+        <select className={`${inputClass} sm:max-w-[180px]`} value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)}>
+          <option value="unitNumber">Sort by unit number</option>
+          <option value="monthlyRent">Sort by rent (high to low)</option>
+          <option value="sizeSqFt">Sort by size (sq ft)</option>
+        </select>
+      </div>
+
+      <div className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] overflow-x-auto">
+        <table className="w-full text-left border-collapse min-w-[780px]">
+          <thead>
+            <tr className="border-b border-[var(--border-primary)] caption-4 text-[var(--text-tertiary)]">
+              <th className="py-3 px-4 font-medium">Unit</th>
+              <th className="py-3 px-4 font-medium">Property</th>
+              <th className="py-3 px-4 font-medium">Wing / Floor</th>
+              <th className="py-3 px-4 font-medium">Layout</th>
+              <th className="py-3 px-4 font-medium text-right">Size</th>
+              <th className="py-3 px-4 font-medium text-right">Monthly rent</th>
+              <th className="py-3 px-4 font-medium">Status</th>
+              <th className="py-3 px-4 font-medium text-right">Actions</th>
