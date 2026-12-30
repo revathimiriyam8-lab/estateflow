@@ -146,3 +146,77 @@ export function Modal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
+      aria-label={title}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        className={`w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-6 text-[var(--text-primary)]`}
+      >
+        <div className="flex items-start justify-between gap-4 pb-4 border-b border-[var(--border-primary)]">
+          <div>
+            <h2 className="heading-6 text-[var(--text-primary)]">{title}</h2>
+            {description && (
+              <p className="caption-2 text-[var(--text-secondary)] mt-1">{description}</p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="p-2 rounded-[var(--radius-8)] text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)] transition-colors duration-200 cursor-pointer"
+          >
+            <X size={18} />
+          </button>
+        </div>
+        <div className="pt-4">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/* Consistent Form Field Styles */
+export const inputClass =
+  'w-full rounded-[var(--radius-8)] border border-[var(--border-primary)] bg-[var(--surface-canvas)] px-3 py-2 body-6 text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:border-[var(--border-focus)] focus:outline-none transition-colors duration-200';
+
+export const labelClass = 'block caption-3 text-[var(--text-secondary)] mb-1';
+
+/* Calm inline notification banner */
+export function ToastBanner({
+  toast,
+  onDismiss,
+}: {
+  toast: { type: 'success' | 'error'; message: string } | null;
+  onDismiss: () => void;
+}) {
+  if (!toast) return null;
+  const isError = toast.type === 'error';
+  return (
+    <div
+      role={isError ? 'alert' : 'status'}
+      className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-[var(--radius-12)] border px-4 py-3 max-w-md ${
+        isError
+          ? 'bg-[var(--surface-error-subtle)] text-[var(--text-error)] border-[var(--border-primary)]'
+          : 'bg-[var(--surface-success-subtle)] text-[var(--text-success)] border-[var(--border-primary)]'
+      }`}
+    >
+      {isError ? <WarningCircle size={18} className="shrink-0" /> : <CheckCircle size={18} className="shrink-0" />}
+      <span className="body-5">{toast.message}</span>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Dismiss message"
+        className="ml-2 p-1 rounded-[var(--radius-6)] hover:bg-black/5 cursor-pointer"
+      >
+        <X size={14} />
+      </button>
+    </div>
+  );
+}
+
+/* Composed empty state */
+export function EmptyState({
+  title,
+  description,
+  actionLabel,
