@@ -83,3 +83,45 @@ export function ensureDemoUser(): UserRecord {
   if (existing) {
     return existing;
   }
+  const now = new Date().toISOString();
+  const { hash, salt } = hashPassword(crypto.randomBytes(32).toString('hex'));
+  const demoUser: UserRecord = {
+    id: 'user-demo-portfolio',
+    name: 'Hannah Gallagher',
+    email: 'demo@estateflow.local',
+    role: 'Property Manager',
+    company: 'EstateFlow Portfolio Group',
+    phone: '503 555 0108',
+    passwordHash: hash,
+    passwordSalt: salt,
+    isDemo: true,
+    createdAt: now,
+    updatedAt: now,
+  };
+  users.push(demoUser);
+  writeJson('users', users);
+  return demoUser;
+}
+
+export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    res.status(401).json({ error: 'Authentication required. Please sign in to continue.' });
+    return;
+  }
+  const token = authHeader.slice('Bearer '.length).trim();
+  const verified = verifyToken(token);
+  if (!verified) {
+    res.status(401).json({ error: 'Session expired. Please sign in again.' });
+    return;
+  }
+  const users = readUsers();
+  const user = users.find((u) => u.id === verified.sub);
+  if (!user) {
+    res.status(401).json({ error: 'Account not found. Please sign in again.' });
+    return;
+  }
+  req.user = toSafeUser(user);
+  req.authToken = token;
+  next();
+}
