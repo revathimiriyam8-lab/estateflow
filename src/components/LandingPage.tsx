@@ -280,3 +280,96 @@ export function LandingPage({
                   <ArrowRight size={18} />
                 </Button>
                 <button
+                  type="button"
+                  onClick={() => onOpenAuth('register')}
+                  className="title-4 text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--text-olive)] transition-colors duration-200 px-2 py-2 cursor-pointer"
+                >
+                  Create an account
+                </button>
+              </div>
+
+              <p className="caption-2 text-[var(--text-tertiary)] mt-6 tabular-nums">
+                {showcase
+                  ? `${showcase.summary.propertyCount} properties · ${showcase.summary.unitCount} configured units · ${showcase.summary.occupancyRate}% occupied · Local demonstration mode`
+                  : 'Local demonstration mode · No external APIs or card required'}
+              </p>
+            </div>
+
+            {/* Hero 16:9 Architectural Photograph */}
+            <div className="mt-12 overflow-hidden rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)]">
+              <PropertyImage
+                src="/src/assets/images/hero_estate_courtyard_1798433305156.jpg"
+                alt="Courtyard residential and mixed use property with warm sand stone facade and olive trees"
+                className="w-full aspect-[16/9] object-cover block"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Problem to solution */}
+        <ScrollReveal>
+          <section className="py-16 md:py-24 px-6">
+            <div className="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+              <div className="lg:col-span-5">
+                <h2 className="heading-3 text-[var(--text-primary)]">
+                  Replace scattered folders
+                  <br />
+                  with connected records
+                </h2>
+                <p className="body-3 text-[var(--text-secondary)] mt-4">
+                  When leases sit in email threads and repairs hide in text messages, occupancy and cash records drift out of sync every month. EstateFlow links every building to its units, leases, rent entries, inspections, and operating costs.
+                </p>
+              </div>
+              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-6">
+                  <p className="title-4 text-[var(--text-tertiary)]">Before EstateFlow</p>
+                  <ul className="mt-4 space-y-3 body-6 text-[var(--text-secondary)]">
+                    <li>Lease renewals tracked manually on sticky notes</li>
+                    <li>No link between a work order and its final invoice</li>
+                    <li>Separate spreadsheets for residential and retail suites</li>
+                    <li>Photos from move out walkthroughs lost on phones</li>
+                  </ul>
+                </div>
+                <div className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-secondary)] p-6">
+                  <p className="title-4 text-[var(--text-olive)]">With EstateFlow</p>
+                  <ul className="mt-4 space-y-3 body-6 text-[var(--text-primary)]">
+                    <li>Active leases automatically govern unit occupancy</li>
+                    <li>Expenses connect directly to properties and work orders</li>
+                    <li>One ledger covers residential, commercial, and mixed use</li>
+                    <li>Documents and inspection photos sit beside the unit</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </section>
+        </ScrollReveal>
+
+        {/* Mandatory Word by Word Tagline Reveal Section (B11) */}
+        <TaglineReveal />
+
+        {/* Live Property Portfolio Previews */}
+        <section id="portfolio" className="py-16 md:py-24 px-6">
+          <div className="max-w-[1200px] mx-auto">
+            <ScrollReveal>
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-8 border-b border-[var(--border-primary)]">
+                <div className="max-w-[620px]">
+                  <h2 className="heading-3 text-[var(--text-primary)]">
+                    Sample portfolio preview
+                  </h2>
+                  <p className="body-3 text-[var(--text-secondary)] mt-3">
+                    Explore four fictional residential, commercial, and mixed use buildings loaded directly from the local JSON store.
+                  </p>
+                </div>
+                <Button variant="secondary" size="sm" onClick={onLaunchDemo} disabled={demoLoading}>
+                  Inspect all properties
+                </Button>
+              </div>
+            </ScrollReveal>
+
+            <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+              {(showcase?.previews || []).map((prop) => (
+                <ScrollReveal key={prop.id}>
+                  <article className="group flex flex-col h-full rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-2">
+                    <div className="overflow-hidden rounded-[var(--radius-8)] bg-[var(--surface-secondary)]">
+                      <PropertyImage
+                        src={prop.imageUrl}
