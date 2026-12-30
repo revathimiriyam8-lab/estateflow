@@ -896,3 +896,115 @@ export function TenantsView({
   onRefresh: () => Promise<void>;
   onNotify: (type: 'success' | 'error', msg: string) => void;
 }) {
+  const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
+  const propMap = useMemo(() => new Map(properties.map((p) => [p.id, p.name])), [properties]);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Tenant | null>(null);
+  const [form, setForm] = useState({
+    fullName: '',
+    email: '',
+    phone: '',
+    emergencyContact: '',
+    emergencyPhone: '',
+    occupation: '',
+    moveInPreference: 'Immediate',
+    status: 'Prospective' as Tenant['status'],
+    notes: '',
+  });
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return tenants.filter((t) => {
+      if (statusFilter !== 'All' && t.status !== statusFilter) return false;
+      if (!q) return true;
+      return `${t.fullName} ${t.email} ${t.occupation}`.toLowerCase().includes(q);
+    });
+  }, [tenants, search, statusFilter]);
+
+  const openCreate = () => {
+    setEditing(null);
+    setForm({
+      fullName: '',
+      email: '',
+      phone: '',
+      emergencyContact: '',
+      emergencyPhone: '',
+      occupation: '',
+      moveInPreference: 'Immediate',
+      status: 'Prospective',
+      notes: '',
+    });
+    setModalOpen(true);
+  };
+
+  const openEdit = (t: Tenant) => {
+    setEditing(t);
+    setForm({
+      fullName: t.fullName,
+      email: t.email,
+      phone: t.phone,
+      emergencyContact: t.emergencyContact,
+      emergencyPhone: t.emergencyPhone,
+      occupation: t.occupation,
+      moveInPreference: t.moveInPreference,
+      status: t.status,
+      notes: t.notes,
+    });
+    setModalOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (editing) {
+        await api.updateTenant(editing.id, form);
+        onNotify('success', `Updated ${form.fullName}.`);
+      } else {
+        await api.createTenant(form);
+        onNotify('success', `Added ${form.fullName}.`);
+      }
+      setModalOpen(false);
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not save tenant.');
+    }
+  };
+
+  const handleDelete = async (t: Tenant) => {
+    try {
+      await api.deleteTenant(t.id);
+      onNotify('success', `Removed ${t.fullName}.`);
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not delete tenant.');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="heading-4 text-[var(--text-primary)]">Tenant directory</h1>
+          <p className="body-6 text-[var(--text-secondary)] mt-1">
+            Contact details, emergency contacts, occupancy status, and linked leases.
+          </p>
+        </div>
+        <Button variant="primary" size="sm" onClick={openCreate}>
+          <Plus size={16} />
+          <span>Add tenant</span>
+        </Button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search tenants by name or email..."
+          className={`${inputClass} sm:max-w-xs`}
+        />
+        <div className="flex items-center gap-1 p-1 rounded-[var(--radius-8)] bg-[var(--surface-secondary)]">
+          {['All', 'Active', 'Prospective', 'Former'].map((s) => (
+            <button
