@@ -111,3 +111,115 @@ export function DashboardView({
           </p>
         </div>
         <div className="rounded-[var(--radius-12)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-5">
+          <p className="caption-4 text-[var(--text-tertiary)]">Operations queue</p>
+          <p className="heading-4 text-[var(--text-primary)] mt-2 tabular-nums">{m.openMaintenanceCount}</p>
+          <p className="caption-5 text-[var(--text-secondary)] mt-2 tabular-nums">
+            {m.urgentMaintenanceCount} high or urgent · {m.followUpInspectionsCount} inspection items
+          </p>
+        </div>
+      </div>
+
+      {/* Cashflow chart + Lease summary split */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+        <div className="xl:col-span-7 rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-6 flex flex-col">
+          <div className="flex items-start justify-between gap-4 mb-6">
+            <div>
+              <h2 className="title-2 text-[var(--text-primary)]">Simulated rent versus operating costs</h2>
+              <p className="caption-2 text-[var(--text-tertiary)] mt-1">
+                Monthly comparison of recorded demonstration rent entries and logged expenses
+              </p>
+            </div>
+            <span className="caption-4 text-[var(--text-tertiary)] whitespace-nowrap">
+              {settings.currency}
+            </span>
+          </div>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={dashboard.cashflowSeries} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-primary)" vertical={false} />
+                <XAxis dataKey="month" tick={{ fill: 'var(--text-tertiary)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 12 }} axisLine={false} tickLine={false} width={56} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'var(--surface-primary)',
+                    borderColor: 'var(--border-primary)',
+                    borderRadius: '8px',
+                    color: 'var(--text-primary)',
+                    fontSize: '12px',
+                  }}
+                />
+                <Bar dataKey="collected" name="Collected rent (sim)" fill="#465344" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="expenses" name="Operating expenses" fill="#B67B55" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="xl:col-span-5 rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-6 flex flex-col">
+          <div className="flex items-center justify-between gap-2 pb-4 border-b border-[var(--border-primary)]">
+            <h2 className="title-2 text-[var(--text-primary)]">Upcoming lease expirations</h2>
+            <button
+              type="button"
+              onClick={() => onNavigate('leases')}
+              className="caption-3 text-[var(--text-olive)] inline-flex items-center gap-1 hover:underline cursor-pointer"
+            >
+              <span>All leases</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+          <div className="divide-y divide-[var(--border-primary)] flex-1">
+            {dashboard.upcomingLeases.map((lease) => (
+              <div key={lease.id} className="py-3 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="body-5 text-[var(--text-primary)] truncate">
+                    {tenantMap.get(lease.tenantId) || 'Tenant'} · Unit {unitMap.get(lease.unitId) || '—'}
+                  </p>
+                  <p className="caption-5 text-[var(--text-tertiary)] truncate">
+                    {propMap.get(lease.propertyId) || 'Property'} · Ends {formatDate(lease.endDate)}
+                  </p>
+                </div>
+                <StatusLabel value={lease.status} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Maintenance activity + Property cards */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <div className="xl:col-span-6 rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-6">
+          <div className="flex items-center justify-between gap-2 pb-4 border-b border-[var(--border-primary)]">
+            <h2 className="title-2 text-[var(--text-primary)]">Open maintenance requests</h2>
+            <button
+              type="button"
+              onClick={() => onNavigate('maintenance')}
+              className="caption-3 text-[var(--text-olive)] inline-flex items-center gap-1 hover:underline cursor-pointer"
+            >
+              <span>Open center</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+          <div className="divide-y divide-[var(--border-primary)]">
+            {dashboard.recentMaintenance.length === 0 ? (
+              <p className="py-6 body-6 text-[var(--text-secondary)]">No open maintenance work orders.</p>
+            ) : (
+              dashboard.recentMaintenance.map((req) => (
+                <div key={req.id} className="py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="body-5 text-[var(--text-primary)] truncate">{req.title}</p>
+                    <p className="caption-5 text-[var(--text-tertiary)] truncate">
+                      {propMap.get(req.propertyId) || 'Property'} · {req.priority} priority · {formatDate(req.scheduledDate)}
+                    </p>
+                  </div>
+                  <StatusLabel value={req.status} />
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        <div className="xl:col-span-6 rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-6">
+          <div className="flex items-center justify-between gap-2 pb-4 border-b border-[var(--border-primary)]">
+            <h2 className="title-2 text-[var(--text-primary)]">Property occupancy snapshot</h2>
+            <button
+              type="button"
