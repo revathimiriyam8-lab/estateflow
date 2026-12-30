@@ -938,3 +938,97 @@ export function DocumentsView({
 
       <div className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[740px]">
+          <thead>
+            <tr className="border-b border-[var(--border-primary)] caption-4 text-[var(--text-tertiary)]">
+              <th className="py-3 px-4 font-medium">Document</th>
+              <th className="py-3 px-4 font-medium">Category</th>
+              <th className="py-3 px-4 font-medium">Property</th>
+              <th className="py-3 px-4 font-medium">Uploaded</th>
+              <th className="py-3 px-4 font-medium text-right">Size</th>
+              <th className="py-3 px-4 font-medium text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--border-primary)] body-6">
+            {filtered.map((doc) => (
+              <tr key={doc.id} className="hover:bg-[var(--surface-primary-subtle)]">
+                <td className="py-3 px-4">
+                  <p className="font-medium text-[var(--text-primary)]">{doc.title}</p>
+                  <p className="caption-5 text-[var(--text-tertiary)]">{doc.fileName}</p>
+                </td>
+                <td className="py-3 px-4 text-[var(--text-secondary)]">{doc.category}</td>
+                <td className="py-3 px-4 text-[var(--text-secondary)]">{propMap.get(doc.propertyId) || '—'}</td>
+                <td className="py-3 px-4 text-[var(--text-tertiary)] tabular-nums">{formatDate(doc.uploadedAt)}</td>
+                <td className="py-3 px-4 text-right text-[var(--text-tertiary)] tabular-nums">{formatBytes(doc.sizeBytes)}</td>
+                <td className="py-3 px-4 text-right">
+                  <div className="inline-flex items-center gap-1">
+                    {doc.storedName && (
+                      <a
+                        href={`/api/uploads/${encodeURIComponent(doc.storedName)}`}
+                        download={doc.fileName}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-[var(--radius-6)] caption-3 text-[var(--text-olive)] hover:bg-[var(--surface-secondary)]"
+                      >
+                        <DownloadSimple size={14} />
+                        <span>Download</span>
+                      </a>
+                    )}
+                    <Button variant="tertiary" size="sm" onClick={() => handleDelete(doc)} aria-label={`Delete ${doc.title}`}>
+                      <Trash size={14} className="text-[var(--text-error)]" />
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <Modal open={createOpen} title="Upload document to vault" description="Supports PNG, JPG, WEBP, PDF, TXT, and CSV files up to 5 MB." onClose={() => setCreateOpen(false)}>
+        <form onSubmit={handleCreate} className="space-y-4">
+          <div>
+            <label className={labelClass}>Document title</label>
+            <input className={inputClass} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Property</label>
+              <select className={inputClass} value={form.propertyId} onChange={(e) => setForm({ ...form, propertyId: e.target.value })}>
+                {properties.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Category</label>
+              <select className={inputClass} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as DocumentCategory })}>
+                <option value="Lease Agreement">Lease Agreement</option>
+                <option value="Inspection Report">Inspection Report</option>
+                <option value="Property Deed">Property Deed</option>
+                <option value="Insurance Policy">Insurance Policy</option>
+                <option value="Invoice">Invoice</option>
+                <option value="Compliance Certificate">Compliance Certificate</option>
+                <option value="Floor Plan">Floor Plan</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className={labelClass}>File (optional metadata record or local upload)</label>
+            <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv" onChange={handleFilePick} className="body-6 text-[var(--text-secondary)]" />
+            {selectedFile && (
+              <p className="caption-5 text-[var(--text-success)] mt-1">
+                Ready: {selectedFile.name} ({formatBytes(selectedFile.size)})
+              </p>
+            )}
+          </div>
+          <div>
+            <label className={labelClass}>Notes</label>
+            <textarea rows={2} className={inputClass} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="primary">Save document</Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
