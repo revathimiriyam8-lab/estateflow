@@ -335,3 +335,115 @@ export function PropertiesView({
       city: prop.city,
       region: prop.region,
       postalCode: prop.postalCode,
+      yearBuilt: prop.yearBuilt,
+      floors: prop.floors,
+      totalSqFt: prop.totalSqFt,
+      imageUrl: prop.imageUrl,
+      managerName: prop.managerName,
+      description: prop.description,
+    });
+    setModalOpen(true);
+  };
+
+  const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      const uploaded = await api.uploadFile(file.name, dataUrl);
+      setForm((prev) => ({ ...prev, imageUrl: uploaded.url }));
+      onNotify('success', 'Property photograph uploaded locally.');
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Upload failed.');
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      if (editing) {
+        await api.updateProperty(editing.id, form);
+        onNotify('success', `Updated ${form.name}.`);
+      } else {
+        await api.createProperty(form);
+        onNotify('success', `Added ${form.name} to portfolio.`);
+      }
+      setModalOpen(false);
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not save property.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (prop: Property) => {
+    try {
+      await api.deleteProperty(prop.id);
+      onNotify('success', `Removed ${prop.name}.`);
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not delete property.');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="heading-4 text-[var(--text-primary)]">Property portfolio</h1>
+          <p className="body-6 text-[var(--text-secondary)] mt-1">
+            Manage residential, commercial, and mixed use buildings.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => api.downloadCsv('properties').catch((e) => onNotify('error', e.message))}>
+            <DownloadSimple size={16} />
+            <span>Export CSV</span>
+          </Button>
+          <Button variant="primary" size="sm" onClick={openCreate}>
+            <Plus size={16} />
+            <span>Add property</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-col md:flex-row md:items-center gap-3">
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search properties by name, city, or manager..."
+          className={`${inputClass} md:max-w-xs`}
+        />
+        <div className="flex items-center gap-1 p-1 rounded-[var(--radius-8)] bg-[var(--surface-secondary)] w-fit">
+          {['All', ...settings.propertyCategories].map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategoryFilter(cat)}
+              className={`px-3 py-1.5 rounded-[var(--radius-6)] caption-3 whitespace-nowrap transition-colors cursor-pointer ${
+                categoryFilter === cat
+                  ? 'bg-[var(--surface-primary)] text-[var(--text-primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          title="No matching properties"
+          description="Add a new building or adjust your search filter to inspect the portfolio."
+          actionLabel="Add property"
+          onAction={openCreate}
+        />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {filtered.map((prop) => {
+            const propUnits = units.filter((u) => u.propertyId === prop.id);
