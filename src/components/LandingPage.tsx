@@ -561,3 +561,96 @@ export function LandingPage({
             </div>
           </div>
         </section>
+
+        {/* Final CTA */}
+        <ScrollReveal>
+          <section className="py-20 md:py-24 px-6 border-t border-[var(--border-primary)] bg-[var(--surface-primary-subtle)]">
+            <div className="max-w-[1200px] mx-auto flex flex-col md:flex-row md:items-end justify-between gap-8">
+              <div className="max-w-[600px]">
+                <h2 className="heading-2 text-[var(--text-primary)]">
+                  Ready to view your portfolio clearly?
+                </h2>
+                <p className="body-3 text-[var(--text-secondary)] mt-4">
+                  Open the seeded demonstration workspace immediately, or register a private account protected by server side password hashing.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button variant="primary" size="lg" onClick={onLaunchDemo} disabled={demoLoading}>
+                  {demoLoading ? 'Opening workspace...' : 'Explore demo workspace'}
+                </Button>
+                <Button variant="secondary" size="lg" onClick={() => onOpenAuth('login')}>
+                  Sign in
+                </Button>
+              </div>
+            </div>
+          </section>
+        </ScrollReveal>
+      </main>
+
+      {/* Quiet Footer */}
+      <footer className="border-t border-[var(--border-primary)] bg-[var(--surface-canvas)] py-12 px-6">
+        <div className="max-w-[1200px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <EstateFlowMark compact />
+            <p className="caption-2 text-[var(--text-tertiary)]">
+              Local portfolio demonstration · Simulated rent entries only, no real payment processing.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-6 caption-2 text-[var(--text-secondary)]">
+            <button
+              type="button"
+              onClick={() => setLegalModal('privacy')}
+              className="hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            >
+              Privacy policy
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalModal('terms')}
+              className="hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            >
+              Terms of use
+            </button>
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label="Toggle color theme"
+              className="inline-flex items-center gap-2 hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            >
+              {dark ? <Sun size={16} /> : <Moon size={16} />}
+              <span>{dark ? 'Light theme' : 'Dark theme'}</span>
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      <Modal
+        open={legalModal !== null}
+        title={legalModal === 'privacy' ? 'Privacy policy' : 'Terms of use'}
+        onClose={() => setLegalModal(null)}
+      >
+        <div className="space-y-4 body-6 text-[var(--text-secondary)]">
+          {legalModal === 'privacy' ? (
+            <>
+              <p>
+                EstateFlow operates as a local portfolio management demonstration. All properties, tenants, leases, simulated rent entries, and uploaded files remain stored on the local server inside JSON files and a confined uploads directory.
+              </p>
+              <p>
+                User passwords are never stored in plain text. Each account receives a unique random salt hashed with scrypt on the server, and session tokens are held strictly in browser memory.
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                This workspace is intended for demonstration and operational evaluation. Rent schedules, payment records, and receipts logged inside EstateFlow are simulated accounting records and do not transmit real funds.
+              </p>
+              <p>
+                Sample properties, individuals, companies, and financial figures are fictional. You may reset the demonstration dataset back to its original state from Settings at any time.
+              </p>
+            </>
+          )}
+        </div>
+      </Modal>
+    </div>
+  );
+}
