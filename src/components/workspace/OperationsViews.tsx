@@ -562,3 +562,97 @@ export function ExpensesView({
     }
   };
 
+  const handleDelete = async (id: string) => {
+    try {
+      await api.deleteExpense(id);
+      onNotify('success', 'Expense removed.');
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Delete failed.');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="heading-4 text-[var(--text-primary)]">Expense tracker</h1>
+          <p className="body-6 text-[var(--text-secondary)] mt-1 tabular-nums">
+            {filtered.length} entries · {formatCurrency(totalAmount, settings.currency)} logged
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => api.downloadCsv('expenses').catch((e) => onNotify('error', e.message))}>
+            <DownloadSimple size={16} />
+            <span>Export CSV</span>
+          </Button>
+          <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+            <Plus size={16} />
+            <span>Record expense</span>
+          </Button>
+        </div>
+      </div>
+
+      <select className={`${inputClass} sm:max-w-[220px]`} value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+        <option value="All">All categories</option>
+        {settings.expenseCategories.map((c) => (
+          <option key={c} value={c}>{c}</option>
+        ))}
+      </select>
+
+      <div className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] overflow-x-auto">
+        <table className="w-full text-left border-collapse min-w-[740px]">
+          <thead>
+            <tr className="border-b border-[var(--border-primary)] caption-4 text-[var(--text-tertiary)]">
+              <th className="py-3 px-4 font-medium">Date</th>
+              <th className="py-3 px-4 font-medium">Expense</th>
+              <th className="py-3 px-4 font-medium">Property</th>
+              <th className="py-3 px-4 font-medium">Category</th>
+              <th className="py-3 px-4 font-medium">Reference</th>
+              <th className="py-3 px-4 font-medium text-right">Amount</th>
+              <th className="py-3 px-4 font-medium text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--border-primary)] body-6">
+            {filtered.map((e) => (
+              <tr key={e.id} className="hover:bg-[var(--surface-primary-subtle)]">
+                <td className="py-3 px-4 text-[var(--text-secondary)] tabular-nums">{formatDate(e.expenseDate)}</td>
+                <td className="py-3 px-4">
+                  <p className="font-medium text-[var(--text-primary)]">{e.title}</p>
+                  {e.recurring && <p className="caption-5 text-[var(--text-tertiary)]">Recurring</p>}
+                </td>
+                <td className="py-3 px-4 text-[var(--text-secondary)]">{propMap.get(e.propertyId) || '—'}</td>
+                <td className="py-3 px-4 text-[var(--text-secondary)]">{e.category}</td>
+                <td className="py-3 px-4 text-[var(--text-tertiary)] tabular-nums">{e.paymentReference}</td>
+                <td className="py-3 px-4 text-right font-medium text-[var(--text-primary)] tabular-nums">{formatCurrency(e.amount, settings.currency)}</td>
+                <td className="py-3 px-4 text-right">
+                  <Button variant="tertiary" size="sm" onClick={() => handleDelete(e.id)} aria-label={`Delete ${e.title}`}>
+                    <Trash size={14} className="text-[var(--text-error)]" />
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <Modal open={createOpen} title="Record operating expense" onClose={() => setCreateOpen(false)}>
+        <form onSubmit={handleCreate} className="space-y-4">
+          <div>
+            <label className={labelClass}>Title</label>
+            <input className={inputClass} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Property</label>
+              <select className={inputClass} value={form.propertyId} onChange={(e) => setForm({ ...form, propertyId: e.target.value })}>
+                {properties.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Category</label>
+              <select className={inputClass} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as ExpenseCategory })}>
+                {settings.expenseCategories.map((c) => (
+                  <option key={c} value={c}>{c}</option>
