@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="mx-auto ef-card p-4" style="max-width: 440px;">
+    <h1 class="h4 fw-semibold mb-3">{{ 'Create account' if mode == 'register' else 'Sign in to EstateFlow' }}</h1>
+    <form method="post">
+      {% if mode == 'register' %}
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Full name</label>
+          <input class="form-control" name="name" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Organization</label>
+          <input class="form-control" name="company" />
+        </div>
+      {% endif %}
