@@ -268,3 +268,93 @@ export function LeasesView({
               </select>
             </div>
           </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Start date</label>
+              <input type="date" className={inputClass} value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} required />
+            </div>
+            <div>
+              <label className={labelClass}>End date</label>
+              <input type="date" className={inputClass} value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} required />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <label className={labelClass}>Monthly rent</label>
+              <input type="number" className={inputClass} value={form.monthlyRent} onChange={(e) => setForm({ ...form, monthlyRent: Number(e.target.value) })} />
+            </div>
+            <div>
+              <label className={labelClass}>Deposit</label>
+              <input type="number" className={inputClass} value={form.securityDeposit} onChange={(e) => setForm({ ...form, securityDeposit: Number(e.target.value) })} />
+            </div>
+            <div>
+              <label className={labelClass}>Due day</label>
+              <input type="number" min={1} max={28} className={inputClass} value={form.paymentDay} onChange={(e) => setForm({ ...form, paymentDay: Number(e.target.value) })} />
+            </div>
+          </div>
+
+          <div>
+            <label className={labelClass}>Lease terms</label>
+            <textarea rows={2} className={inputClass} value={form.terms} onChange={(e) => setForm({ ...form, terms: e.target.value })} />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="primary">Create lease</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={renewTarget !== null} title={renewTarget ? `Renew ${renewTarget.leaseCode}` : 'Renew lease'} onClose={() => setRenewTarget(null)}>
+        <form onSubmit={handleRenew} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Extension (months)</label>
+              <input type="number" min={1} max={60} className={inputClass} value={renewMonths} onChange={(e) => setRenewMonths(Number(e.target.value))} />
+            </div>
+            <div>
+              <label className={labelClass}>Renewed monthly rent</label>
+              <input type="number" className={inputClass} value={renewRent} onChange={(e) => setRenewRent(Number(e.target.value))} />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setRenewTarget(null)}>Cancel</Button>
+            <Button type="submit" variant="primary">Confirm renewal</Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
+
+/* ============================================================
+   6. Rent Management (Simulated Demonstration Ledger)
+   ============================================================ */
+export function RentView({
+  rentRecords,
+  leases,
+  properties,
+  units,
+  tenants,
+  settings,
+  onRefresh,
+  onNotify,
+}: {
+  rentRecords: RentRecord[];
+  leases: Lease[];
+  properties: Property[];
+  units: Unit[];
+  tenants: Tenant[];
+  settings: AppSettings;
+  onRefresh: () => Promise<void>;
+  onNotify: (type: 'success' | 'error', msg: string) => void;
+}) {
+  const propMap = useMemo(() => new Map(properties.map((p) => [p.id, p.name])), [properties]);
+  const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u.unitNumber])), [units]);
+  const tenantMap = useMemo(() => new Map(tenants.map((t) => [t.id, t.fullName])), [tenants]);
+
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [periodFilter, setPeriodFilter] = useState('All');
+  const [payTarget, setPayTarget] = useState<RentRecord | null>(null);
