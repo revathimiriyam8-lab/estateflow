@@ -1008,3 +1008,115 @@ export function TenantsView({
         <div className="flex items-center gap-1 p-1 rounded-[var(--radius-8)] bg-[var(--surface-secondary)]">
           {['All', 'Active', 'Prospective', 'Former'].map((s) => (
             <button
+              key={s}
+              type="button"
+              onClick={() => setStatusFilter(s)}
+              className={`px-3 py-1.5 rounded-[var(--radius-6)] caption-3 cursor-pointer ${
+                statusFilter === s ? 'bg-[var(--surface-primary)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {filtered.map((t) => {
+          const tenantLeases = leases.filter((l) => l.tenantId === t.id);
+          const primaryLease = tenantLeases.find((l) => l.status === 'Active' || l.status === 'Pending Renewal') || tenantLeases[0];
+          const unit = primaryLease ? unitMap.get(primaryLease.unitId) : undefined;
+          return (
+            <article key={t.id} className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-5 flex flex-col justify-between gap-4">
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="title-2 text-[var(--text-primary)]">{t.fullName}</h2>
+                    <p className="caption-4 text-[var(--text-tertiary)] mt-0.5">{t.occupation || 'Resident'}</p>
+                  </div>
+                  <StatusLabel value={t.status} />
+                </div>
+                <div className="mt-4 space-y-1 caption-2 text-[var(--text-secondary)]">
+                  <p>{t.email} · {t.phone || 'No phone'}</p>
+                  {primaryLease && (
+                    <p className="text-[var(--text-primary)]">
+                      {propMap.get(primaryLease.propertyId)} · Unit {unit?.unitNumber || '—'} · Lease ends {formatDate(primaryLease.endDate)}
+                    </p>
+                  )}
+                  {t.emergencyContact && (
+                    <p className="text-[var(--text-tertiary)]">
+                      Emergency contact: {t.emergencyContact} ({t.emergencyPhone})
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="pt-3 border-t border-[var(--border-primary)] flex justify-end gap-2">
+                <Button variant="secondary" size="sm" onClick={() => openEdit(t)}>Edit</Button>
+                <Button variant="danger" size="sm" onClick={() => handleDelete(t)} aria-label={`Delete ${t.fullName}`}>
+                  <Trash size={14} />
+                </Button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <Modal open={modalOpen} title={editing ? `Edit ${editing.fullName}` : 'Add tenant'} onClose={() => setModalOpen(false)}>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Full name</label>
+              <input className={inputClass} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} required />
+            </div>
+            <div>
+              <label className={labelClass}>Status</label>
+              <select className={inputClass} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Tenant['status'] })}>
+                <option value="Prospective">Prospective</option>
+                <option value="Active">Active</option>
+                <option value="Former">Former</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Email</label>
+              <input type="email" className={inputClass} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+            </div>
+            <div>
+              <label className={labelClass}>Phone</label>
+              <input className={inputClass} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Occupation</label>
+              <input className={inputClass} value={form.occupation} onChange={(e) => setForm({ ...form, occupation: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelClass}>Move in preference</label>
+              <input className={inputClass} value={form.moveInPreference} onChange={(e) => setForm({ ...form, moveInPreference: e.target.value })} />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Emergency contact</label>
+              <input className={inputClass} value={form.emergencyContact} onChange={(e) => setForm({ ...form, emergencyContact: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelClass}>Emergency phone</label>
+              <input className={inputClass} value={form.emergencyPhone} onChange={(e) => setForm({ ...form, emergencyPhone: e.target.value })} />
+            </div>
+          </div>
+          <div>
+            <label className={labelClass}>Notes</label>
+            <textarea rows={2} className={inputClass} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="primary">Save tenant</Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
