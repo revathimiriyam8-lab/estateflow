@@ -844,3 +844,97 @@ export function VendorsView({
 }
 
 /* ============================================================
+   11. Document Vault (with real local file uploads)
+   ============================================================ */
+export function DocumentsView({
+  documents,
+  properties,
+  onRefresh,
+  onNotify,
+}: {
+  documents: DocumentRecord[];
+  properties: Property[];
+  onRefresh: () => Promise<void>;
+  onNotify: (type: 'success' | 'error', msg: string) => void;
+}) {
+  const propMap = useMemo(() => new Map(properties.map((p) => [p.id, p.name])), [properties]);
+  const [catFilter, setCatFilter] = useState('All');
+  const [createOpen, setCreateOpen] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<{ name: string; dataUrl: string; type: string; size: number } | null>(null);
+  const [form, setForm] = useState({
+    propertyId: properties[0]?.id || '',
+    title: '',
+    category: 'Lease Agreement' as DocumentCategory,
+    notes: '',
+  });
+
+  const filtered = documents.filter((d) => catFilter === 'All' || d.category === catFilter);
+
+  const handleFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      setSelectedFile({ name: file.name, dataUrl, type: file.type, size: file.size });
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'File could not be read.');
+    }
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.createDocument({
+        ...form,
+        fileName: selectedFile?.name || `${form.title.replace(/\s+/g, '_')}.pdf`,
+        mimeType: selectedFile?.type || 'application/pdf',
+        sizeBytes: selectedFile?.size || 0,
+        dataUrl: selectedFile?.dataUrl,
+      });
+      onNotify('success', 'Document saved to local vault.');
+      setCreateOpen(false);
+      setSelectedFile(null);
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not upload document.');
+    }
+  };
+
+  const handleDelete = async (doc: DocumentRecord) => {
+    try {
+      await api.deleteDocument(doc.id);
+      onNotify('success', `Removed ${doc.title}.`);
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Delete failed.');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="heading-4 text-[var(--text-primary)]">Document vault</h1>
+          <p className="body-6 text-[var(--text-secondary)] mt-1">
+            Store executed leases, inspection reports, deeds, floor plans, and insurance policies locally.
+          </p>
+        </div>
+        <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+          <UploadSimple size={16} />
+          <span>Upload document</span>
+        </Button>
+      </div>
+
+      <select className={`${inputClass} sm:max-w-[220px]`} value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+        <option value="All">All document types</option>
+        <option value="Lease Agreement">Lease Agreement</option>
+        <option value="Inspection Report">Inspection Report</option>
+        <option value="Property Deed">Property Deed</option>
+        <option value="Insurance Policy">Insurance Policy</option>
+        <option value="Invoice">Invoice</option>
+        <option value="Compliance Certificate">Compliance Certificate</option>
+        <option value="Floor Plan">Floor Plan</option>
+      </select>
+
+      <div className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] overflow-x-auto">
+        <table className="w-full text-left border-collapse min-w-[740px]">
