@@ -76,3 +76,81 @@ export interface DashboardPayload {
     vendorCount: number;
     documentCount: number;
   };
+  cashflowSeries: Array<{
+    month: string;
+    collected: number;
+    due: number;
+    expenses: number;
+  }>;
+  recentMaintenance: MaintenanceRequest[];
+  upcomingLeases: Lease[];
+  upcomingInspections: Inspection[];
+  propertyBreakdown: Array<{
+    id: string;
+    name: string;
+    category: string;
+    city: string;
+    imageUrl: string;
+    totalUnits: number;
+    occupiedUnits: number;
+    vacantUnits: number;
+    monthlyRent: number;
+  }>;
+}
+
+export interface PublicShowcase {
+  summary: {
+    propertyCount: number;
+    unitCount: number;
+    occupiedCount: number;
+    occupancyRate: number;
+    cities: string[];
+  };
+  previews: Array<{
+    id: string;
+    name: string;
+    category: string;
+    city: string;
+    region: string;
+    yearBuilt: number;
+    totalSqFt: number;
+    unitCount: number;
+    occupiedCount: number;
+    imageUrl: string;
+    description: string;
+  }>;
+}
+
+export interface ReportsSummary {
+  propertyFinancials: Array<{
+    id: string;
+    name: string;
+    category: string;
+    totalUnits: number;
+    occupiedUnits: number;
+    occupancyRate: number;
+    rentDue: number;
+    rentCollected: number;
+    totalExpenses: number;
+    netOperating: number;
+    openTickets: number;
+  }>;
+  expenseByCategory: Array<{ category: string; amount: number }>;
+  maintenanceByStatus: Array<{ status: string; count: number }>;
+  totals: {
+    totalRentDue: number;
+    totalRentCollected: number;
+    totalExpenses: number;
+    totalActiveLeases: number;
+    totalUnits: number;
+    occupiedUnits: number;
+  };
+}
+
+export const api = {
+  getPublicShowcase: () => request<PublicShowcase>('/api/public/showcase'),
+
+  register: (body: { name: string; email: string; password: string; company?: string; phone?: string; role?: string }) =>
+    request<{ token: string; user: SafeUser }>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+  login: (body: { email: string; password: string }) =>
+    request<{ token: string; user: SafeUser }>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
