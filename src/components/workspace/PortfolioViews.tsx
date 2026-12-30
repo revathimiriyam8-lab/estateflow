@@ -223,3 +223,115 @@ export function DashboardView({
             <h2 className="title-2 text-[var(--text-primary)]">Property occupancy snapshot</h2>
             <button
               type="button"
+              onClick={() => onNavigate('properties')}
+              className="caption-3 text-[var(--text-olive)] inline-flex items-center gap-1 hover:underline cursor-pointer"
+            >
+              <span>Manage portfolio</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+          <div className="divide-y divide-[var(--border-primary)]">
+            {dashboard.propertyBreakdown.map((item) => (
+              <div key={item.id} className="py-3 flex items-center gap-4">
+                <PropertyImage
+                  src={item.imageUrl}
+                  alt={item.name}
+                  className="w-14 h-11 rounded-[var(--radius-8)] object-cover shrink-0 bg-[var(--surface-secondary)]"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="body-5 text-[var(--text-primary)] truncate">{item.name}</p>
+                  <p className="caption-5 text-[var(--text-tertiary)] tabular-nums">
+                    {item.category} · {item.occupiedUnits}/{item.totalUnits} occupied
+                  </p>
+                </div>
+                <span className="body-5 text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                  {formatCurrency(item.monthlyRent, settings.currency)}/mo
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   2. Property Portfolio
+   ============================================================ */
+export function PropertiesView({
+  properties,
+  units,
+  settings,
+  onRefresh,
+  onNotify,
+}: {
+  properties: Property[];
+  units: Unit[];
+  settings: AppSettings;
+  onRefresh: () => Promise<void>;
+  onNotify: (type: 'success' | 'error', msg: string) => void;
+}) {
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [editing, setEditing] = useState<Property | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    name: '',
+    code: '',
+    category: 'Residential' as PropertyCategory,
+    status: 'Active' as PropertyStatus,
+    address: '',
+    city: '',
+    region: 'OR',
+    postalCode: '',
+    yearBuilt: 2022,
+    floors: 3,
+    totalSqFt: 8500,
+    imageUrl: PRESET_PROPERTY_IMAGES[0].url,
+    managerName: 'Hannah Gallagher',
+    description: '',
+  });
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return properties.filter((p) => {
+      if (categoryFilter !== 'All' && p.category !== categoryFilter) return false;
+      if (!q) return true;
+      return `${p.name} ${p.code} ${p.city} ${p.address} ${p.managerName}`.toLowerCase().includes(q);
+    });
+  }, [properties, search, categoryFilter]);
+
+  const openCreate = () => {
+    setEditing(null);
+    setForm({
+      name: '',
+      code: '',
+      category: 'Residential',
+      status: 'Active',
+      address: '',
+      city: '',
+      region: 'OR',
+      postalCode: '',
+      yearBuilt: 2022,
+      floors: 3,
+      totalSqFt: 8500,
+      imageUrl: PRESET_PROPERTY_IMAGES[0].url,
+      managerName: 'Hannah Gallagher',
+      description: '',
+    });
+    setModalOpen(true);
+  };
+
+  const openEdit = (prop: Property) => {
+    setEditing(prop);
+    setForm({
+      name: prop.name,
+      code: prop.code,
+      category: prop.category,
+      status: prop.status,
+      address: prop.address,
+      city: prop.city,
+      region: prop.region,
+      postalCode: prop.postalCode,
