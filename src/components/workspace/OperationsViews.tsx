@@ -280,3 +280,97 @@ export function MaintenanceView({
                 <div>
                   <label className={labelClass}>Move status to</label>
                   <select className={inputClass} value={nextStatus} onChange={(e) => setNextStatus(e.target.value as MaintenanceStatus)}>
+                    {ALLOWED_TRANSITIONS[detailTarget.status].map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Actual cost ({settings.currency})</label>
+                  <input type="number" className={inputClass} value={actualCost} onChange={(e) => setActualCost(Number(e.target.value))} />
+                </div>
+              </div>
+              <div>
+                <label className={labelClass}>Resolution or progress note</label>
+                <input className={inputClass} value={transitionNote} onChange={(e) => setTransitionNote(e.target.value)} placeholder="Describe work completed or parts ordered" required />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="secondary" onClick={() => setDetailTarget(null)}>Close</Button>
+                <Button type="submit" variant="primary">Apply status transition</Button>
+              </div>
+            </form>
+
+            <div className="pt-4 border-t border-[var(--border-primary)]">
+              <h3 className="caption-3 text-[var(--text-tertiary)] mb-3">History timeline</h3>
+              <div className="space-y-3">
+                {detailTarget.history.map((h) => (
+                  <div key={h.id} className="rounded-[var(--radius-8)] bg-[var(--surface-primary-subtle)] p-3 caption-2">
+                    <p className="text-[var(--text-primary)] font-medium">
+                      {h.fromStatus} → {h.toStatus} · {h.author}
+                    </p>
+                    <p className="text-[var(--text-secondary)] mt-0.5">{h.note}</p>
+                    <p className="caption-5 text-[var(--text-tertiary)] mt-1">{formatDate(h.timestamp)}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}
+
+/* ============================================================
+   8. Inspection Manager (with local image attachments)
+   ============================================================ */
+export function InspectionsView({
+  inspections,
+  properties,
+  units,
+  onRefresh,
+  onNotify,
+}: {
+  inspections: Inspection[];
+  properties: Property[];
+  units: Unit[];
+  onRefresh: () => Promise<void>;
+  onNotify: (type: 'success' | 'error', msg: string) => void;
+}) {
+  const propMap = useMemo(() => new Map(properties.map((p) => [p.id, p.name])), [properties]);
+  const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u.unitNumber])), [units]);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [form, setForm] = useState({
+    propertyId: properties[0]?.id || '',
+    unitId: '',
+    type: 'Routine Quarterly' as InspectionType,
+    inspectorName: 'Hannah Gallagher',
+    scheduledDate: '2027-01-12',
+    status: 'Scheduled' as InspectionStatus,
+    overallCondition: 'Good' as Inspection['overallCondition'],
+    findings: '',
+    followUpAction: '',
+    imageUrls: [] as string[],
+  });
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      const uploaded = await api.uploadFile(file.name, dataUrl);
+      setForm((prev) => ({ ...prev, imageUrls: [...prev.imageUrls, uploaded.url] }));
+      onNotify('success', 'Inspection photograph attached locally.');
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Upload failed.');
+    }
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.createInspection(form);
+      onNotify('success', 'Inspection scheduled.');
+      setCreateOpen(false);
+      await onRefresh();
+    } catch (err) {
