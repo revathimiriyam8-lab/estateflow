@@ -186,3 +186,97 @@ export function LandingPage({
               </a>
             ))}
           </nav>
+
+          {/* Zone 3: 1 primary action on desktop, menu toggle on mobile */}
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              variant="primary"
+              size="sm"
+              className="hidden md:inline-flex"
+              onClick={() => onOpenAuth('login')}
+            >
+              Sign in
+            </Button>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={menuOpen}
+              className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-[var(--radius-8)] text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
+            >
+              {menuOpen ? <X size={20} /> : <List size={20} />}
+            </button>
+          </div>
+        </header>
+      </div>
+
+      {/* Full-height mobile menu panel with staggered entrance */}
+      {menuOpen && (
+        <div
+          className="fixed inset-0 z-30 md:hidden flex flex-col justify-center px-6 pt-24 pb-12 backdrop-blur-xl"
+          style={{ backgroundColor: 'var(--surface-nav)' }}
+        >
+          <nav aria-label="Mobile navigation" className="flex flex-col gap-6">
+            {navLinks.map((link, idx) => (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={() => setMenuOpen(false)}
+                className="heading-4 text-[var(--text-primary)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                style={{ transitionDelay: `${Math.min(idx * 60, 360)}ms` }}
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+          <div className="mt-10 flex flex-col gap-3 max-w-xs">
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={() => {
+                setMenuOpen(false);
+                onLaunchDemo();
+              }}
+              disabled={demoLoading}
+            >
+              {demoLoading ? 'Opening workspace...' : 'Explore demo workspace'}
+            </Button>
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={() => {
+                setMenuOpen(false);
+                onOpenAuth('login');
+              }}
+            >
+              Sign in to account
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <main id="main-content">
+        {/* Hero section */}
+        <section id="top" className="pt-28 md:pt-36 pb-16 px-6">
+          <div className="max-w-[1200px] mx-auto">
+            <div className="max-w-[680px]">
+              <h1 className="heading-1 hero-heading-gradient">
+                Every property
+                <br />
+                One clear view
+              </h1>
+              <p className="body-3 text-[var(--text-secondary)] mt-6 text-lg leading-7 max-w-[620px]">
+                Organize residential buildings, commercial studios, tenant leases, simulated rent ledgers, maintenance requests, and inspection records from a single calm workspace built on local JSON storage.
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  onClick={onLaunchDemo}
+                  disabled={demoLoading}
+                >
+                  <span>{demoLoading ? 'Opening workspace...' : 'Explore demo workspace'}</span>
+                  <ArrowRight size={18} />
+                </Button>
+                <button
