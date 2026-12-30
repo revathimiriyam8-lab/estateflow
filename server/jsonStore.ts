@@ -136,3 +136,72 @@ export function createBackup(label = 'manual'): BackupMeta {
   };
 
   const payload = JSON.stringify(snapshot, null, 2);
+  fs.writeFileSync(target, payload, 'utf8');
+
+  const files = fs
+    .readdirSync(BACKUPS_DIR)
+    .filter((f) => f.endsWith('.json'))
+    .sort()
+    .reverse();
+  for (const oldFile of files.slice(12)) {
+    fs.unlinkSync(path.join(BACKUPS_DIR, oldFile));
+  }
+
+  return {
+    fileName,
+    createdAt: snapshot.createdAt,
+    sizeBytes: Buffer.byteLength(payload, 'utf8'),
+  };
+}
+
+export function listBackups(): BackupMeta[] {
+  ensureDirs();
+  return fs
+    .readdirSync(BACKUPS_DIR)
+    .filter((f) => f.endsWith('.json'))
+    .map((fileName) => {
+      const stats = fs.statSync(path.join(BACKUPS_DIR, fileName));
+      return {
+        fileName,
+        createdAt: stats.mtime.toISOString(),
+        sizeBytes: stats.size,
+      };
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function generateId(prefix: string): string {
+  return `${prefix}-${crypto.randomBytes(4).toString('hex')}`;
+}
+
+export const readUsers = () => readJson<UserRecord[]>('users', []);
+export const readProperties = () => readJson<Property[]>('properties', []);
+export const readUnits = () => readJson<Unit[]>('units', []);
+export const readTenants = () => readJson<Tenant[]>('tenants', []);
+export const readLeases = () => readJson<Lease[]>('leases', []);
+export const readRentRecords = () => readJson<RentRecord[]>('rentRecords', []);
+export const readMaintenance = () => readJson<MaintenanceRequest[]>('maintenance', []);
+export const readInspections = () => readJson<Inspection[]>('inspections', []);
+export const readExpenses = () => readJson<Expense[]>('expenses', []);
+export const readVendors = () => readJson<Vendor[]>('vendors', []);
+export const readDocuments = () => readJson<DocumentRecord[]>('documents', []);
+export const readSettings = () => readJson<AppSettings>('settings', buildSeedDataset().settings);
+
+export function escapeCsvCell(value: unknown): string {
+  let str = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function toCsv(headers: string[], rows: Array<Array<unknown>>): string {
+  const lines = [headers.map(escapeCsvCell).join(',')];
+  for (const row of rows) {
+    lines.push(row.map(escapeCsvCell).join(','));
+  }
+  return lines.join('\r\n');
+}
