@@ -178,3 +178,93 @@ export function LeasesView({
                         <Button
                           variant="secondary"
                           size="sm"
+                          onClick={() => {
+                            setRenewTarget(l);
+                            setRenewMonths(12);
+                            setRenewRent(l.monthlyRent);
+                          }}
+                        >
+                          <ArrowsClockwise size={14} />
+                          <span>Renew</span>
+                        </Button>
+                        <Button variant="tertiary" size="sm" onClick={() => handleTerminate(l)}>
+                          End
+                        </Button>
+                      </>
+                    )}
+                    <Button variant="tertiary" size="sm" onClick={() => handleDelete(l)} aria-label={`Delete ${l.leaseCode}`}>
+                      <Trash size={14} className="text-[var(--text-error)]" />
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <Modal open={createOpen} title="New lease agreement" description="Creates the lease, updates unit occupancy, and schedules the initial simulated rent entry." onClose={() => setCreateOpen(false)}>
+        <form onSubmit={handleCreate} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Property</label>
+              <select
+                className={inputClass}
+                value={form.propertyId}
+                onChange={(e) => {
+                  const nextProp = e.target.value;
+                  const firstUnit = units.find((u) => u.propertyId === nextProp);
+                  setForm({
+                    ...form,
+                    propertyId: nextProp,
+                    unitId: firstUnit?.id || '',
+                    monthlyRent: firstUnit?.monthlyRent || 0,
+                    securityDeposit: firstUnit?.depositAmount || 0,
+                  });
+                }}
+              >
+                {properties.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Unit</label>
+              <select
+                className={inputClass}
+                value={form.unitId}
+                onChange={(e) => {
+                  const u = units.find((x) => x.id === e.target.value);
+                  setForm({
+                    ...form,
+                    unitId: e.target.value,
+                    monthlyRent: u?.monthlyRent || form.monthlyRent,
+                    securityDeposit: u?.depositAmount || form.securityDeposit,
+                  });
+                }}
+              >
+                {propertyUnits.map((u) => (
+                  <option key={u.id} value={u.id}>Unit {u.unitNumber} · {u.layout} ({u.status})</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Tenant</label>
+              <select className={inputClass} value={form.tenantId} onChange={(e) => setForm({ ...form, tenantId: e.target.value })}>
+                {tenants.map((t) => (
+                  <option key={t.id} value={t.id}>{t.fullName}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Status</label>
+              <select className={inputClass} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as LeaseStatus })}>
+                <option value="Active">Active</option>
+                <option value="Draft">Draft</option>
+                <option value="Pending Renewal">Pending Renewal</option>
+              </select>
+            </div>
+          </div>
