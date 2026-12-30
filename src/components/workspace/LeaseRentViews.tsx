@@ -448,3 +448,93 @@ export function RentView({
       {/* Summary Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-[var(--radius-12)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-4">
+          <p className="caption-4 text-[var(--text-tertiary)]">Filtered scheduled due</p>
+          <p className="heading-5 text-[var(--text-primary)] mt-1 tabular-nums">{formatCurrency(totals.due, settings.currency)}</p>
+        </div>
+        <div className="rounded-[var(--radius-12)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-4">
+          <p className="caption-4 text-[var(--text-tertiary)]">Simulated collected</p>
+          <p className="heading-5 text-[var(--text-success)] mt-1 tabular-nums">{formatCurrency(totals.paid, settings.currency)}</p>
+        </div>
+        <div className="rounded-[var(--radius-12)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-4">
+          <p className="caption-4 text-[var(--text-tertiary)]">Outstanding balance</p>
+          <p className="heading-5 text-[var(--text-error)] mt-1 tabular-nums">{formatCurrency(totals.open, settings.currency)}</p>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <select className={`${inputClass} sm:max-w-[180px]`} value={periodFilter} onChange={(e) => setPeriodFilter(e.target.value)}>
+          <option value="All">All periods</option>
+          {periods.map((p) => (
+            <option key={p} value={p}>{p}</option>
+          ))}
+        </select>
+        <div className="flex items-center gap-1 p-1 rounded-[var(--radius-8)] bg-[var(--surface-secondary)] flex-wrap">
+          {['All', 'Paid', 'Partial', 'Overdue', 'Scheduled'].map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setStatusFilter(s)}
+              className={`px-3 py-1.5 rounded-[var(--radius-6)] caption-3 cursor-pointer ${
+                statusFilter === s ? 'bg-[var(--surface-primary)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] overflow-x-auto">
+        <table className="w-full text-left border-collapse min-w-[820px]">
+          <thead>
+            <tr className="border-b border-[var(--border-primary)] caption-4 text-[var(--text-tertiary)]">
+              <th className="py-3 px-4 font-medium">Period</th>
+              <th className="py-3 px-4 font-medium">Property / Unit</th>
+              <th className="py-3 px-4 font-medium">Tenant</th>
+              <th className="py-3 px-4 font-medium">Due date</th>
+              <th className="py-3 px-4 font-medium text-right">Due</th>
+              <th className="py-3 px-4 font-medium text-right">Simulated paid</th>
+              <th className="py-3 px-4 font-medium">Status</th>
+              <th className="py-3 px-4 font-medium text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--border-primary)] body-6">
+            {filtered.map((r) => {
+              const balance = Math.max(0, r.amountDue - r.amountPaid);
+              return (
+                <tr key={r.id} className="hover:bg-[var(--surface-primary-subtle)] transition-colors">
+                  <td className="py-3 px-4 font-medium text-[var(--text-primary)]">{r.periodLabel}</td>
+                  <td className="py-3 px-4 text-[var(--text-secondary)]">
+                    {propMap.get(r.propertyId) || '—'} · {unitMap.get(r.unitId) || '—'}
+                  </td>
+                  <td className="py-3 px-4 text-[var(--text-primary)]">{tenantMap.get(r.tenantId) || '—'}</td>
+                  <td className="py-3 px-4 text-[var(--text-secondary)] tabular-nums">{formatDate(r.dueDate)}</td>
+                  <td className="py-3 px-4 text-right tabular-nums text-[var(--text-secondary)]">{formatCurrency(r.amountDue, settings.currency)}</td>
+                  <td className="py-3 px-4 text-right tabular-nums font-medium text-[var(--text-primary)]">{formatCurrency(r.amountPaid, settings.currency)}</td>
+                  <td className="py-3 px-4"><StatusLabel value={r.status} /></td>
+                  <td className="py-3 px-4 text-right">
+                    {balance > 0 ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setPayTarget(r);
+                          setPayForm({
+                            amount: balance,
+                            paidDate: '2026-12-27',
+                            method: 'Simulated Bank Transfer',
+                            reference: `SIM ${unitMap.get(r.unitId) || 'LOG'}`,
+                            note: 'Simulated demonstration entry',
+                          });
+                        }}
+                      >
+                        Log entry
+                      </Button>
+                    ) : (
+                      <span className="caption-5 text-[var(--text-tertiary)]">
+                        {r.payments.length} log{r.payments.length === 1 ? '' : 's'}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              );
