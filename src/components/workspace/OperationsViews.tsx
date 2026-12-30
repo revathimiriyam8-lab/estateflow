@@ -656,3 +656,97 @@ export function ExpensesView({
               <select className={inputClass} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as ExpenseCategory })}>
                 {settings.expenseCategories.map((c) => (
                   <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Amount ({settings.currency})</label>
+              <input type="number" step="0.01" className={inputClass} value={form.amount} onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })} required />
+            </div>
+            <div>
+              <label className={labelClass}>Date</label>
+              <input type="date" className={inputClass} value={form.expenseDate} onChange={(e) => setForm({ ...form, expenseDate: e.target.value })} required />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Link maintenance ticket (optional)</label>
+              <select className={inputClass} value={form.maintenanceRequestId} onChange={(e) => setForm({ ...form, maintenanceRequestId: e.target.value })}>
+                <option value="">None</option>
+                {maintenance.map((m) => (
+                  <option key={m.id} value={m.id}>{m.ticketCode} · {m.title}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Vendor (optional)</label>
+              <select className={inputClass} value={form.vendorId} onChange={(e) => setForm({ ...form, vendorId: e.target.value })}>
+                <option value="">None</option>
+                {vendors.map((v) => (
+                  <option key={v.id} value={v.id}>{v.companyName}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <label className="inline-flex items-center gap-2 body-6 text-[var(--text-secondary)]">
+            <input type="checkbox" checked={form.recurring} onChange={(e) => setForm({ ...form, recurring: e.target.checked })} />
+            <span>Mark as recurring operating cost</span>
+          </label>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="primary">Save expense</Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
+
+/* ============================================================
+   10. Vendor Directory
+   ============================================================ */
+export function VendorsView({
+  vendors,
+  settings,
+  onRefresh,
+  onNotify,
+}: {
+  vendors: Vendor[];
+  settings: AppSettings;
+  onRefresh: () => Promise<void>;
+  onNotify: (type: 'success' | 'error', msg: string) => void;
+}) {
+  const [createOpen, setCreateOpen] = useState(false);
+  const [form, setForm] = useState({
+    companyName: '',
+    contactName: '',
+    specialty: 'General Contracting' as Vendor['specialty'],
+    email: '',
+    phone: '',
+    city: 'Portland',
+    hourlyRate: 115,
+    preferred: true,
+    insuranceExpiry: '2027-12-31',
+    notes: '',
+  });
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.createVendor(form);
+      onNotify('success', `Added vendor ${form.companyName}.`);
+      setCreateOpen(false);
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not add vendor.');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="heading-4 text-[var(--text-primary)]">Vendor directory</h1>
+          <p className="body-6 text-[var(--text-secondary)] mt-1">
