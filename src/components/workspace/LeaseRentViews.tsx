@@ -538,3 +538,93 @@ export function RentView({
                   </td>
                 </tr>
               );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <Modal
+        open={payTarget !== null}
+        title={payTarget ? `Log simulated payment · ${payTarget.periodLabel}` : 'Log simulated payment'}
+        description="Records a fictional payment log in local JSON storage. No real funds move."
+        onClose={() => setPayTarget(null)}
+      >
+        <form onSubmit={handleRecordPayment} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Simulated amount</label>
+              <input type="number" step="0.01" className={inputClass} value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: Number(e.target.value) })} required />
+            </div>
+            <div>
+              <label className={labelClass}>Date logged</label>
+              <input type="date" className={inputClass} value={payForm.paidDate} onChange={(e) => setPayForm({ ...payForm, paidDate: e.target.value })} required />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Simulated method</label>
+              <select className={inputClass} value={payForm.method} onChange={(e) => setPayForm({ ...payForm, method: e.target.value })}>
+                <option value="Simulated Bank Transfer">Simulated Bank Transfer</option>
+                <option value="Simulated Check Entry">Simulated Check Entry</option>
+                <option value="Simulated Cash Log">Simulated Cash Log</option>
+                <option value="Simulated Card Log">Simulated Card Log</option>
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Reference label</label>
+              <input className={inputClass} value={payForm.reference} onChange={(e) => setPayForm({ ...payForm, reference: e.target.value })} />
+            </div>
+          </div>
+          <div>
+            <label className={labelClass}>Note</label>
+            <input className={inputClass} value={payForm.note} onChange={(e) => setPayForm({ ...payForm, note: e.target.value })} />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setPayTarget(null)}>Cancel</Button>
+            <Button type="submit" variant="primary">Save simulated entry</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={createOpen} title="Schedule rent entry" onClose={() => setCreateOpen(false)}>
+        <form onSubmit={handleCreateSchedule} className="space-y-4">
+          <div>
+            <label className={labelClass}>Lease</label>
+            <select
+              className={inputClass}
+              value={newForm.leaseId}
+              onChange={(e) => {
+                const l = leases.find((x) => x.id === e.target.value);
+                setNewForm({ ...newForm, leaseId: e.target.value, amountDue: l?.monthlyRent || newForm.amountDue });
+              }}
+            >
+              {leases.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.leaseCode} · {tenantMap.get(l.tenantId) || 'Tenant'} ({formatCurrency(l.monthlyRent, settings.currency)})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <label className={labelClass}>Period label</label>
+              <input className={inputClass} value={newForm.periodLabel} onChange={(e) => setNewForm({ ...newForm, periodLabel: e.target.value })} required />
+            </div>
+            <div>
+              <label className={labelClass}>Due date</label>
+              <input type="date" className={inputClass} value={newForm.dueDate} onChange={(e) => setNewForm({ ...newForm, dueDate: e.target.value })} required />
+            </div>
+            <div>
+              <label className={labelClass}>Amount due</label>
+              <input type="number" className={inputClass} value={newForm.amountDue} onChange={(e) => setNewForm({ ...newForm, amountDue: Number(e.target.value) })} required />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="primary">Create schedule</Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
