@@ -254,3 +254,89 @@ export function WorkspaceShell({
                     <span className="truncate">{item.label}</span>
                   </button>
                 );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      <div className="p-4 border-t border-[var(--border-primary)] space-y-3">
+        <div className="px-2">
+          <p className="body-5 text-[var(--text-primary)] truncate">{user.name}</p>
+          <p className="caption-5 text-[var(--text-tertiary)] truncate">
+            {user.role}{user.isDemo ? ' · Demo mode' : ''}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label="Toggle color theme"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-[var(--radius-8)] border border-[var(--border-primary)] caption-3 text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] cursor-pointer"
+          >
+            {dark ? <Sun size={14} /> : <Moon size={14} />}
+            <span>{dark ? 'Light' : 'Dark'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            aria-label="Sign out"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-[var(--radius-8)] border border-[var(--border-primary)] caption-3 text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] cursor-pointer"
+          >
+            <SignOut size={14} />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen flex bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:block w-[248px] shrink-0 border-r border-[var(--border-primary)] bg-[var(--surface-primary)] sticky top-0 h-screen no-print">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div className="fixed inset-0 bg-black/50" onClick={() => setMobileNavOpen(false)} />
+          <aside className="relative z-10 w-[264px] max-w-[85vw] h-full bg-[var(--surface-primary)] border-r border-[var(--border-primary)]">
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Column */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Bar */}
+        <header className="sticky top-0 z-30 h-16 border-b border-[var(--border-primary)] bg-[var(--surface-primary)] px-4 lg:px-8 flex items-center justify-between gap-4 no-print">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open navigation menu"
+              className="lg:hidden p-2 rounded-[var(--radius-8)] text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] cursor-pointer"
+            >
+              <List size={20} />
+            </button>
+            <p className="caption-2 text-[var(--text-tertiary)] truncate hidden sm:block">
+              EstateFlow <span aria-hidden="true">/</span>{' '}
+              <span className="text-[var(--text-primary)] font-medium">{currentLabel}</span>
+            </p>
+            <p className="body-4 text-[var(--text-primary)] sm:hidden truncate">{currentLabel}</p>
+          </div>
+
+          {/* Global Search */}
+          <div className="relative w-full max-w-sm">
+            <MagnifyingGlass
+              size={16}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] pointer-events-none"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onFocus={() => setSearchOpen(true)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
