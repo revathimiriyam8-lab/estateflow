@@ -340,3 +340,88 @@ export function WorkspaceShell({
               onFocus={() => setSearchOpen(true)}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
+                setSearchOpen(true);
+              }}
+              placeholder="Search properties, units, tenants, leases..."
+              aria-label="Global workspace search"
+              className="w-full rounded-[var(--radius-8)] border border-[var(--border-primary)] bg-[var(--surface-canvas)] pl-9 pr-3 py-1.5 body-6 text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:border-[var(--border-focus)] focus:outline-none"
+            />
+            {searchOpen && searchQuery.trim().length > 0 && (
+              <div
+                className="absolute right-0 mt-2 w-full sm:w-96 rounded-[var(--radius-12)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-2 z-50 max-h-80 overflow-y-auto"
+                onMouseLeave={() => setSearchOpen(false)}
+              >
+                {searchResults.length === 0 ? (
+                  <p className="px-3 py-4 caption-2 text-[var(--text-tertiary)]">
+                    No matching records for "{searchQuery}".
+                  </p>
+                ) : (
+                  searchResults.map((res) => (
+                    <button
+                      key={`${res.type}-${res.id}`}
+                      type="button"
+                      onClick={() => navigate(res.module)}
+                      className="w-full text-left px-3 py-2 rounded-[var(--radius-8)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer"
+                    >
+                      <p className="body-5 text-[var(--text-primary)] truncate">{res.title}</p>
+                      <p className="caption-5 text-[var(--text-tertiary)] truncate">{res.subtitle}</p>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+        </header>
+
+        {/* Optional Demo Notice */}
+        {(user.isDemo || settings?.demoModeBanner) && (
+          <div className="bg-[var(--surface-secondary)] border-b border-[var(--border-primary)] px-4 lg:px-8 py-2 caption-4 text-[var(--text-secondary)] flex flex-wrap items-center justify-between gap-2 no-print">
+            <span>
+              Local portfolio demonstration mode · Rent payment entries are simulated records, not real financial transactions.
+            </span>
+            <button
+              type="button"
+              onClick={() => navigate('settings')}
+              className="underline underline-offset-2 text-[var(--text-primary)] cursor-pointer"
+            >
+              Manage backups
+            </button>
+          </div>
+        )}
+
+        {/* Active Module Content */}
+        <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-[1360px] w-full mx-auto">
+          {loading || !dashboard || !settings ? (
+            <WorkspaceSkeleton />
+          ) : activeModule === 'dashboard' ? (
+            <DashboardView
+              dashboard={dashboard}
+              settings={settings}
+              properties={properties}
+              units={units}
+              tenants={tenants}
+              onNavigate={navigate}
+            />
+          ) : activeModule === 'properties' ? (
+            <PropertiesView
+              properties={properties}
+              units={units}
+              settings={settings}
+              onRefresh={loadAll}
+              onNotify={notify}
+            />
+          ) : activeModule === 'units' ? (
+            <UnitsView
+              units={units}
+              properties={properties}
+              settings={settings}
+              onRefresh={loadAll}
+              onNotify={notify}
+            />
+          ) : activeModule === 'tenants' ? (
+            <TenantsView
+              tenants={tenants}
+              leases={leases}
+              units={units}
+              properties={properties}
+              onRefresh={loadAll}
