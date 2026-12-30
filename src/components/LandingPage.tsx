@@ -92,3 +92,97 @@ function TaglineReveal() {
     };
 
     const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(update);
+      }
+    };
+
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
+  return (
+    <section
+      ref={sectionRef}
+      aria-label="EstateFlow core principle"
+      className="py-20 md:py-24 px-6 border-y border-[var(--border-primary)] bg-[var(--surface-primary-subtle)]"
+    >
+      <div className="max-w-[1200px] mx-auto">
+        <p className="heading-2 max-w-[680px] leading-tight">
+          {TAGLINE_WORDS.map((word, index) => {
+            const wordThreshold = index / TAGLINE_WORDS.length;
+            const active = progress >= wordThreshold;
+            return (
+              <span
+                key={`${word}-${index}`}
+                className="inline-block mr-[0.28em] transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] text-[var(--text-primary)]"
+                style={{ opacity: active ? 1 : 0.26 }}
+              >
+                {word}
+              </span>
+            );
+          })}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+export function LandingPage({
+  showcase,
+  dark,
+  onToggleTheme,
+  onOpenAuth,
+  onLaunchDemo,
+  demoLoading,
+}: LandingPageProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
+
+  const navLinks = [
+    { label: 'Portfolio', href: '#portfolio' },
+    { label: 'Capabilities', href: '#capabilities' },
+    { label: 'Process', href: '#process' },
+    { label: 'FAQ', href: '#faq' },
+  ];
+
+  return (
+    <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--text-primary)] overflow-x-hidden">
+      {/* Skip to content link (B10) */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-[var(--radius-8)] focus:bg-[var(--action-primary)] focus:px-4 focus:py-2 focus:text-[#fdfcfa]"
+      >
+        Skip to content
+      </a>
+
+      {/* Floating translucent top navigation bar (3-zone contract) */}
+      <div className="fixed top-4 left-0 right-0 z-40 px-4 pointer-events-none">
+        <header
+          className="pointer-events-auto mx-auto max-w-[1040px] flex items-center justify-between gap-8 rounded-[var(--radius-16)] border border-[var(--border-primary)] px-4 py-2 backdrop-blur-md"
+          style={{ backgroundColor: 'var(--surface-nav)' }}
+        >
+          {/* Zone 1: Brand wordmark only */}
+          <a href="#top" className="focus-visible:outline-none">
+            <EstateFlowMark />
+          </a>
+
+          {/* Zone 2: 4 concise single-line nav links */}
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-6">
+            {navLinks.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                className="title-4 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-200 whitespace-nowrap shrink-0"
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
