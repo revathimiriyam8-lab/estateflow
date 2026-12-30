@@ -92,3 +92,97 @@ export function MaintenanceView({
     } catch (err) {
       onNotify('error', err instanceof Error ? err.message : 'Could not log request.');
     }
+  };
+
+  const openDetail = (item: MaintenanceRequest) => {
+    setDetailTarget(item);
+    const allowed = ALLOWED_TRANSITIONS[item.status];
+    setNextStatus(allowed[0] || 'Completed');
+    setTransitionNote('');
+    setActualCost(item.actualCost || item.estimatedCost);
+  };
+
+  const handleTransition = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!detailTarget) return;
+    try {
+      await api.transitionMaintenance(detailTarget.id, {
+        status: nextStatus,
+        note: transitionNote || `Moved to ${nextStatus}.`,
+        actualCost,
+      });
+      onNotify('success', `${detailTarget.ticketCode} moved to ${nextStatus}.`);
+      setDetailTarget(null);
+      await onRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Transition failed.');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="heading-4 text-[var(--text-primary)]">Maintenance center</h1>
+          <p className="body-6 text-[var(--text-secondary)] mt-1">
+            Assign contractors, track priority requests, and preserve full resolution history.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => api.downloadCsv('maintenance').catch((e) => onNotify('error', e.message))}>
+            <DownloadSimple size={16} />
+            <span>Export CSV</span>
+          </Button>
+          <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+            <Plus size={16} />
+            <span>New request</span>
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <select className={`${inputClass} sm:max-w-[160px]`} value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)}>
+          <option value="All">All priorities</option>
+          <option value="Urgent">Urgent</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+        <div className="flex items-center gap-1 p-1 rounded-[var(--radius-8)] bg-[var(--surface-secondary)] flex-wrap">
+          {['All', 'Open', 'In Progress', 'Awaiting Parts', 'Completed', 'Closed'].map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setStatusFilter(s)}
+              className={`px-3 py-1.5 rounded-[var(--radius-6)] caption-3 cursor-pointer ${
+                statusFilter === s ? 'bg-[var(--surface-primary)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        {filtered.map((req) => (
+          <article
+            key={req.id}
+            className="rounded-[var(--radius-16)] border border-[var(--border-primary)] bg-[var(--surface-primary)] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="caption-4 text-[var(--text-tertiary)] tabular-nums">
+                {req.ticketCode} · {propMap.get(req.propertyId) || 'Property'}
+                {req.unitId ? ` · Unit ${unitMap.get(req.unitId) || '—'}` : ' · Common area'} · {req.category}
+              </p>
+              <h2 className="title-2 text-[var(--text-primary)] mt-1">{req.title}</h2>
+              <p className="body-6 text-[var(--text-secondary)] mt-1">{req.description}</p>
+              <p className="caption-5 text-[var(--text-tertiary)] mt-2 tabular-nums">
+                Vendor: {req.vendorId ? vendorMap.get(req.vendorId) || 'Assigned' : 'Unassigned'} · Scheduled {formatDate(req.scheduledDate)} · Est. {formatCurrency(req.estimatedCost, settings.currency)}
+              </p>
+            </div>
+            <div className="flex items-center gap-4 shrink-0">
+              <div className="text-right">
+                <StatusLabel value={req.priority} />
+                <p className="mt-1"><StatusLabel value={req.status} /></p>
+              </div>
