@@ -467,3 +467,97 @@ export function LandingPage({
             </div>
           </div>
         </section>
+
+        {/* How it works (3 steps) */}
+        <section id="process" className="py-16 md:py-24 px-6 border-t border-[var(--border-primary)]">
+          <div className="max-w-[1200px] mx-auto">
+            <ScrollReveal>
+              <h2 className="heading-3 text-[var(--text-primary)] max-w-[540px]">
+                How EstateFlow organizes your week
+              </h2>
+            </ScrollReveal>
+            <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+              {[
+                {
+                  step: 'Step 1',
+                  title: 'Add properties and units',
+                  body: 'Enter building details, floors, layouts, sizes, and target rent. Upload architectural photographs or floor plans right alongside each record.',
+                },
+                {
+                  step: 'Step 2',
+                  title: 'Connect tenants and leases',
+                  body: 'Create tenant profiles, execute lease terms, and let EstateFlow update unit occupancy and schedule initial simulated rent ledger entries.',
+                },
+                {
+                  step: 'Step 3',
+                  title: 'Track upkeep and report',
+                  body: 'Assign vendors to work orders, record inspection findings with photos, log operating expenses, and export CSV or print ready summaries.',
+                },
+              ].map((item) => (
+                <ScrollReveal key={item.step}>
+                  <div className="pt-6 border-t border-[var(--border-strong)]">
+                    <p className="caption-3 text-[var(--text-accent)]">{item.step}</p>
+                    <h3 className="heading-6 text-[var(--text-primary)] mt-3">{item.title}</h3>
+                    <p className="body-6 text-[var(--text-secondary)] mt-3">{item.body}</p>
+                  </div>
+                </ScrollReveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Proof / Attributable Testimonial */}
+        <ScrollReveal>
+          <section className="py-16 md:py-24 px-6 bg-[var(--surface-secondary)] border-y border-[var(--border-primary)]">
+            <div className="max-w-[920px] mx-auto">
+              <blockquote className="heading-4 text-[var(--text-primary)] leading-snug">
+                “Moving our four buildings into one connected ledger cut Friday lease and maintenance checks from three hours down to twenty five minutes.”
+              </blockquote>
+              <p className="body-5 text-[var(--text-secondary)] mt-6">
+                Hannah Gallagher · Property Manager, Meridian Courtyard Lofts · Portland, OR
+              </p>
+              <p className="caption-5 text-[var(--text-tertiary)] mt-2">
+                Representative scenario shown for the EstateFlow local demonstration portfolio.
+              </p>
+            </div>
+          </section>
+        </ScrollReveal>
+
+        {/* FAQ */}
+        <section id="faq" className="py-16 md:py-24 px-6">
+          <div className="max-w-[900px] mx-auto">
+            <ScrollReveal>
+              <h2 className="heading-3 text-[var(--text-primary)]">Frequently asked questions</h2>
+            </ScrollReveal>
+            <div className="mt-8 border-t border-[var(--border-primary)]">
+              {FAQ_ITEMS.map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={item.q} className="border-b border-[var(--border-primary)]">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full py-6 flex items-center justify-between gap-4 text-left cursor-pointer group"
+                    >
+                      <span className="title-2 text-[var(--text-primary)] group-hover:text-[var(--text-olive)] transition-colors duration-200">
+                        {item.q}
+                      </span>
+                      <CaretDown
+                        size={18}
+                        className={`shrink-0 text-[var(--text-tertiary)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="pb-6 pr-8 body-6 text-[var(--text-secondary)] max-w-[760px]">
+                        {item.a}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
